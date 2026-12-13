@@ -106,7 +106,7 @@ export default function AdminProfilePage() {
     return (
         <div>
             <PageHeader
-                title="Profil administrateur"
+                title="Mon profil"
                 subtitle="Gérer vos informations personnelles et sécuriser votre compte."
             />
 
@@ -123,9 +123,9 @@ export default function AdminProfilePage() {
                                 </div>
                             </div>
 
-                            <h4 className="fw-bold mb-1 text-center">{user?.name || 'Administrateur'}</h4>
+                            <h4 className="fw-bold mb-1 text-center">{user?.name || '-'}</h4>
                             <p className="text-muted text-center mb-4">
-                                {user?.email || 'admin@leoni.local'}
+                                {user?.email || '-'}
                             </p>
 
                             <div className="profile-info-list">

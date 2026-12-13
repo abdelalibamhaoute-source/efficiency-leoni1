@@ -4,6 +4,8 @@ import api from '../../api/axios';
 import AlertMessage from '../../components/common/AlertMessage';
 import PageHeader from '../../components/common/PageHeader';
 import { useAuth } from '../../contexts/AuthContext';
+import { computeEfficiency, computeTotalGammeTime } from '../../utils/efficiency';
+import { formatPercent } from '../../utils/formatters';
 
 export default function EfficiencyCalculationPage() {
     const { user, isAdmin, isShiftLeader } = useAuth();
@@ -35,7 +37,7 @@ export default function EfficiencyCalculationPage() {
 
             try {
                 if (isAdmin) {
-                    const response = await api.get('/teams');
+                    const response = await api.get('/teams', { params: { per_page: 200 } });
                     const loadedTeams = response.data.data || [];
 
                     setTeams(loadedTeams);
@@ -92,6 +94,18 @@ export default function EfficiencyCalculationPage() {
             }, 0)
             .toFixed(2);
     }, [selectedReferences]);
+
+    // Aperçu indicatif avant envoi (le backend recalcule et enregistre la valeur officielle).
+    const preview = useMemo(
+        () =>
+            computeEfficiency({
+                totalGammeTime: computeTotalGammeTime(selectedReferences),
+                operatorCount: form.operator_count,
+                workTime: form.work_time,
+                objective: form.objective,
+            }),
+        [selectedReferences, form.operator_count, form.work_time, form.objective]
+    );
 
     const handleChange = (event) => {
         const { name, value } = event.target;
@@ -427,6 +441,13 @@ export default function EfficiencyCalculationPage() {
                     <div className="card border-0 shadow-sm">
                         <div className="card-body">
                             <h5 className="mb-3">Résultat</h5>
+
+                            {preview.value !== null && selectedReferences.length > 0 && (
+                                <div className="alert alert-light border small mb-3" role="status">
+                                    Aperçu avant envoi : <strong>{formatPercent(preview.value)}</strong>
+                                    {' '}(objectif : {formatPercent(form.objective)})
+                                </div>
+                            )}
 
                             {result ? (
                                 <div className="d-flex flex-column gap-2">

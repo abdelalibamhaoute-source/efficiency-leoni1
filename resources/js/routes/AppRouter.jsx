@@ -85,11 +85,9 @@ function AnimatedRoutes() {
                     path="/profile"
                     element={
                         <ProtectedRoute>
-                            <AdminOnlyRoute>
-                                <AppLayout>
+                            <AppLayout>
                                     <AdminProfilePage />
                                 </AppLayout>
-                            </AdminOnlyRoute>
                         </ProtectedRoute>
                     }
                 />

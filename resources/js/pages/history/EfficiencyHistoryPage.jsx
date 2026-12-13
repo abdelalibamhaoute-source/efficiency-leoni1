@@ -37,7 +37,7 @@ export default function EfficiencyHistoryPage() {
         if (!isAdmin) return;
 
         try {
-            const response = await api.get('/teams');
+            const response = await api.get('/teams', { params: { per_page: 200 } });
             setTeams(response.data.data || []);
         } catch (err) {
             // ignore secondaire

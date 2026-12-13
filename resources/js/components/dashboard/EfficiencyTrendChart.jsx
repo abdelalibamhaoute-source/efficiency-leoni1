@@ -47,7 +47,7 @@ function CustomTooltip({ active, payload, label }) {
                     alignItems: 'center',
                     gap: '8px',
                     marginBottom: '6px',
-                    color: '#2563eb',
+                    color: '#003d89',
                     fontWeight: 600,
                 }}
             >
@@ -62,7 +62,7 @@ function CustomTooltip({ active, payload, label }) {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '8px',
-                    color: '#f59e0b',
+                    color: '#b45309',
                     fontWeight: 600,
                 }}
             >
@@ -84,7 +84,7 @@ function CustomLegend() {
                         width: '14px',
                         height: '14px',
                         borderRadius: '50%',
-                        backgroundColor: '#2563eb',
+                        backgroundColor: '#003d89',
                         display: 'inline-block',
                     }}
                 />
@@ -96,7 +96,7 @@ function CustomLegend() {
                     style={{
                         width: '18px',
                         height: '0',
-                        borderTop: '3px dashed #f59e0b',
+                        borderTop: '3px dashed #b45309',
                         display: 'inline-block',
                     }}
                 />
@@ -139,7 +139,7 @@ export default function EfficiencyTrendChart({ data = [], title = 'Évolution de
                                 type="monotone"
                                 dataKey="efficiency"
                                 name="Efficience"
-                                stroke="#2563eb"
+                                stroke="#003d89"
                                 strokeWidth={3}
                                 dot={{ r: 4, strokeWidth: 2, fill: '#ffffff' }}
                                 activeDot={{ r: 7 }}
@@ -150,7 +150,7 @@ export default function EfficiencyTrendChart({ data = [], title = 'Évolution de
                                 type="monotone"
                                 dataKey="objective"
                                 name="Objectif"
-                                stroke="#f59e0b"
+                                stroke="#b45309"
                                 strokeWidth={2.5}
                                 strokeDasharray="7 5"
                                 dot={{ r: 3, strokeWidth: 2, fill: '#ffffff' }}

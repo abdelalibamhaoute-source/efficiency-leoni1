@@ -19,6 +19,15 @@ class EfficiencyHistoryController extends Controller
     {
         $user = $request->user();
 
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'team_id' => ['nullable', 'integer', 'exists:teams,id'],
+            'status' => ['nullable', 'in:above_target,below_target'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date'],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
+
         $search = trim($request->string('search')->toString());
         $teamId = $request->query('team_id');
         $status = $request->query('status');

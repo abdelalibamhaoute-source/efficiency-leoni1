@@ -7,12 +7,11 @@ use App\Http\Controllers\Api\ProductReferenceController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\StatisticsController;
 use App\Http\Controllers\Api\TeamController;
-use App\Http\Controllers\Api\TestAccessController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
-// Routes publiques
-Route::post('/login', [AuthController::class, 'login']);
+// Routes publiques (tentatives limitées : voir le limiteur "login" dans AppServiceProvider)
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
 // Routes protégées
 Route::middleware(['auth:sanctum', 'active'])->group(function () {
@@ -21,18 +20,11 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
-    // Profil
+    // Profil : tout utilisateur actif gère son propre compte
     Route::patch('/profile', [ProfileController::class, 'update']);
     Route::patch('/profile/password', [ProfileController::class, 'updatePassword']);
 
-    // Tests d'accès
-    Route::get('/admin-only', [TestAccessController::class, 'adminOnly'])
-        ->middleware('role:admin');
-
-    Route::get('/shift-only', [TestAccessController::class, 'shiftLeaderOnly'])
-        ->middleware('role:shift_leader');
-
-    // Calcul d’efficience
+    // Calcul d'efficience
     Route::post('/efficiency-calculations', [EfficiencyCalculationController::class, 'store'])
         ->middleware('role_or_permission:admin|calculate own efficiency|calculate efficiency');
 
@@ -53,26 +45,27 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/statistics/teams/{team}', [StatisticsController::class, 'teamStats'])
         ->middleware('role_or_permission:admin|view own statistics|view global statistics');
 
-    // ✅ Reference options pour admin + shift leader
+    // Options de références (sélection) pour admin et shift leader
     Route::get('/reference-options', [ProductReferenceController::class, 'searchOptions'])
         ->middleware('role_or_permission:admin|calculate own efficiency|calculate efficiency');
 
-    // Admin only
+    // Administration uniquement
     Route::middleware('role:admin')->group(function () {
 
-        // Users
+        // Utilisateurs
         Route::get('/users', [UserController::class, 'index']);
         Route::post('/users', [UserController::class, 'store']);
         Route::patch('/users/{user}', [UserController::class, 'update']);
         Route::patch('/users/{user}/status', [UserController::class, 'updateStatus']);
         Route::patch('/users/{user}/password', [UserController::class, 'updatePassword']);
 
-        // Teams
+        // Équipes
         Route::apiResource('teams', TeamController::class);
 
-        // References CRUD admin only
+        // Références produit
         Route::apiResource('product-references', ProductReferenceController::class);
-        // Suppression de l’historique d’efficience par équipe et période
+
+        // Suppression de l'historique par équipe et période
         Route::delete('/efficiency-histories', [EfficiencyHistoryController::class, 'destroyByTeams']);
     });
 });

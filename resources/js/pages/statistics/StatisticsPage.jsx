@@ -55,7 +55,7 @@ export default function StatisticsPage() {
         }
 
         try {
-            const response = await api.get('/teams');
+            const response = await api.get('/teams', { params: { per_page: 200 } });
             const loadedTeams = response.data.data || [];
             setTeams(loadedTeams);
 
@@ -121,25 +121,25 @@ export default function StatisticsPage() {
                   title: 'Total calculs',
                   value: globalStats.summary.total_calculations,
                   icon: <FaChartBar />,
-                  bg: 'linear-gradient(135deg, #0d6efd 0%, #3b82f6 100%)',
+                  bg: 'linear-gradient(135deg, #003d89 0%, #1f5fae 100%)',
               },
               {
                   title: 'Moyenne efficience',
                   value: formatPercent(globalStats.summary.average_efficiency),
                   icon: <FaChartLine />,
-                  bg: 'linear-gradient(135deg, #198754 0%, #22c55e 100%)',
+                  bg: 'linear-gradient(135deg, #2e7d32 0%, #3d8f41 100%)',
               },
               {
                   title: 'Meilleure efficience',
                   value: formatPercent(globalStats.summary.best_efficiency),
                   icon: <FaTrophy />,
-                  bg: 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)',
+                  bg: 'linear-gradient(135deg, #b45309 0%, #8a4b00 100%)',
               },
               {
                   title: 'Plus faible efficience',
                   value: formatPercent(globalStats.summary.lowest_efficiency),
                   icon: <FaArrowDown />,
-                  bg: 'linear-gradient(135deg, #dc3545 0%, #f43f5e 100%)',
+                  bg: 'linear-gradient(135deg, #c62828 0%, #b42318 100%)',
               },
           ]
         : [];
@@ -277,14 +277,14 @@ export default function StatisticsPage() {
                                                     type="monotone"
                                                     dataKey="efficiency"
                                                     name="Efficience"
-                                                    stroke="#0d6efd"
+                                                    stroke="#003d89"
                                                     strokeWidth={3}
                                                 />
                                                 <Line
                                                     type="monotone"
                                                     dataKey="objective"
                                                     name="Objectif"
-                                                    stroke="#6c757d"
+                                                    stroke="#5b6470"
                                                     strokeDasharray="5 5"
                                                     strokeWidth={2}
                                                 />
@@ -315,8 +315,8 @@ export default function StatisticsPage() {
                                                             key={`cell-${index}`}
                                                             fill={
                                                                 entry.average_efficiency >= entry.average_objective
-                                                                    ? '#28a745'
-                                                                    : '#dc3545'
+                                                                    ? '#2e7d32'
+                                                                    : '#c62828'
                                                             }
                                                         />
                                                     ))}
@@ -352,7 +352,7 @@ export default function StatisticsPage() {
                                                             type="monotone"
                                                             dataKey="efficiency"
                                                             name="Efficience"
-                                                            stroke="#2563eb"
+                                                            stroke="#003d89"
                                                             strokeWidth={3}
                                                             dot={{ r: 4, strokeWidth: 2, fill: '#ffffff' }}
                                                             activeDot={{ r: 7 }}
@@ -362,7 +362,7 @@ export default function StatisticsPage() {
                                                             type="monotone"
                                                             dataKey="objective"
                                                             name="Objectif"
-                                                            stroke="#f59e0b"
+                                                            stroke="#b45309"
                                                             strokeWidth={2.5}
                                                             strokeDasharray="7 5"
                                                             dot={{ r: 3, strokeWidth: 2, fill: '#ffffff' }}
@@ -403,7 +403,7 @@ export default function StatisticsPage() {
                                                                         key={`qty-cell-${index}`}
                                                                         fill={
                                                                             Number(entry.total_quantity) >= average
-                                                                                ? '#28a745': '#dc3545'
+                                                                                ? '#2e7d32': '#c62828'
                                                                         }
                                                                     />
                                                                 );
@@ -413,7 +413,7 @@ export default function StatisticsPage() {
                                                         <Bar
                                                             dataKey="usage_count"
                                                             name="Utilisations"
-                                                            fill="#6c757d"
+                                                            fill="#5b6470"
                                                         />
                                                     </BarChart>
                                                 </ResponsiveContainer>

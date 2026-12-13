@@ -1,58 +1,71 @@
-import React, { useEffect, useState } from 'react';
-import {
-    FaEdit,
-    FaKey,
-    FaSearch,
-    FaTimes,
-    FaToggleOff,
-    FaToggleOn,
-    FaUserPlus,
-    FaUserShield,
-} from 'react-icons/fa';
+import React, { useCallback, useEffect, useState } from 'react';
+import { FaEdit, FaKey, FaSearch, FaTimes, FaToggleOff, FaToggleOn, FaUserPlus, FaUserShield } from 'react-icons/fa';
 import api from '../../api/axios';
 import AlertMessage from '../../components/common/AlertMessage';
 import ConfirmButton from '../../components/common/ConfirmButton';
 import EmptyState from '../../components/common/EmptyState';
 import LoaderOverlay from '../../components/common/LoaderOverlay';
 import PageHeader from '../../components/common/PageHeader';
+import Pagination from '../../components/common/Pagination';
 import UserForm from '../../components/forms/UserForm';
+
+const ROLE_BADGES = {
+    admin: { className: 'bg-dark', label: 'Admin' },
+    shift_leader: { className: 'bg-primary', label: 'Shift leader' },
+};
+
+function firstValidationError(err) {
+    const errors = err?.response?.data?.errors;
+    const first = errors ? Object.values(errors)[0] : null;
+
+    return Array.isArray(first) ? first[0] : null;
+}
 
 export default function UsersConfigurationPage() {
     const [users, setUsers] = useState([]);
     const [teams, setTeams] = useState([]);
     const [search, setSearch] = useState('');
+    const [pagination, setPagination] = useState({ current_page: 1, last_page: 1 });
     const [editingUser, setEditingUser] = useState(null);
+    const [formKey, setFormKey] = useState(0);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
 
-    const loadUsers = async (currentSearch = '') => {
+    // Pagination réelle : l'API renvoie 10 comptes par page, la page doit permettre de tous les atteindre.
+    const loadUsers = useCallback(async ({ page = 1, term = '' } = {}) => {
         setLoading(true);
         setError('');
 
         try {
             const [usersResponse, teamsResponse] = await Promise.all([
-                api.get('/users', { params: { search: currentSearch } }),
-                api.get('/teams'),
+                api.get('/users', { params: { page, search: term } }),
+                api.get('/teams', { params: { per_page: 200 } }),
             ]);
 
-            setUsers(usersResponse.data.data);
+            setUsers(usersResponse.data.data || []);
+            setPagination({
+                current_page: usersResponse.data.current_page,
+                last_page: usersResponse.data.last_page,
+            });
             setTeams(teamsResponse.data.data || []);
         } catch (err) {
             setError('Erreur lors du chargement des utilisateurs.');
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
         loadUsers();
-    }, []);
+    }, [loadUsers]);
+
+    const reload = () => loadUsers({ page: pagination.current_page, term: search });
 
     const handleSearch = (event) => {
         event.preventDefault();
-        loadUsers(search);
+        loadUsers({ page: 1, term: search });
     };
 
     const handleCreateOrUpdate = async (payload) => {
@@ -70,9 +83,10 @@ export default function UsersConfigurationPage() {
             }
 
             setEditingUser(null);
-            loadUsers(search);
+            setFormKey((key) => key + 1); // remet le formulaire à zéro, mots de passe compris
+            reload();
         } catch (err) {
-            setError(err?.response?.data?.message || 'Erreur lors de l’enregistrement.');
+            setError(err?.response?.data?.message || firstValidationError(err) || 'Erreur lors de l’enregistrement.');
         } finally {
             setSubmitting(false);
         }
@@ -83,53 +97,45 @@ export default function UsersConfigurationPage() {
         setError('');
 
         try {
-            await api.patch(`/users/${user.id}/status`, {
-                is_active: !user.is_active,
-            });
-
+            await api.patch(`/users/${user.id}/status`, { is_active: !user.is_active });
             setMessage('Statut utilisateur mis à jour.');
-            loadUsers(search);
+            reload();
         } catch (err) {
             setError(err?.response?.data?.message || 'Erreur lors du changement de statut.');
         }
     };
 
-    const handlePasswordReset = async (userId) => {
-        const password = window.prompt('Saisir le nouveau mot de passe utilisateur :');
+    const handlePasswordReset = async (user) => {
+        setMessage('');
+        setError('');
+
+        const password = window.prompt(`Nouveau mot de passe pour ${user.name} (8 caractères minimum) :`);
 
         if (!password) {
             return;
         }
 
+        if (password.length < 8) {
+            setError('Le mot de passe doit contenir au moins 8 caractères.');
+            return;
+        }
+
         try {
-            await api.patch(`/users/${userId}/password`, {
+            await api.patch(`/users/${user.id}/password`, {
                 password,
                 password_confirmation: password,
             });
-
             setMessage('Mot de passe mis à jour avec succès.');
         } catch (err) {
-            setError(err?.response?.data?.message || 'Erreur lors du changement du mot de passe.');
+            setError(err?.response?.data?.message || firstValidationError(err) || 'Erreur lors du changement du mot de passe.');
         }
-    };
-
-    const getRoleBadgeClass = (role) => {
-        if (role === 'admin') return 'bg-dark';
-        if (role === 'shift_leader') return 'bg-primary';
-        return 'bg-secondary';
-    };
-
-    const getRoleLabel = (role) => {
-        if (role === 'admin') return 'Admin';
-        if (role === 'shift_leader') return 'Shift leader';
-        return role || '-';
     };
 
     return (
         <div>
             <PageHeader
                 title="Configuration utilisateurs"
-                subtitle="Créer, modifier, activer et gérer les comptes."
+                subtitle="Créer, modifier, activer ou désactiver les comptes."
             />
 
             <AlertMessage type="success" message={message} />
@@ -137,23 +143,19 @@ export default function UsersConfigurationPage() {
 
             <div className="row g-4">
                 <div className="col-lg-4">
-                    <div className="card border-0 shadow-sm h-100">
+                    <div className="card h-100">
                         <div className="card-body">
-                            <h5 className="mb-3 d-flex align-items-center gap-2">
+                            <h2 className="h5 mb-3 d-flex align-items-center gap-2">
                                 {editingUser ? (
-                                    <>
-                                        <FaUserShield className="text-primary" />
-                                        <span>Modifier utilisateur</span>
-                                    </>
+                                    <FaUserShield className="text-primary" aria-hidden="true" />
                                 ) : (
-                                    <>
-                                        <FaUserPlus className="text-primary" />
-                                        <span>Nouvel utilisateur</span>
-                                    </>
+                                    <FaUserPlus className="text-primary" aria-hidden="true" />
                                 )}
-                            </h5>
+                                <span>{editingUser ? 'Modifier utilisateur' : 'Nouvel utilisateur'}</span>
+                            </h2>
 
                             <UserForm
+                                key={`${formKey}-${editingUser?.id ?? 'new'}`}
                                 initialData={editingUser}
                                 onSubmit={handleCreateOrUpdate}
                                 submitting={submitting}
@@ -167,7 +169,7 @@ export default function UsersConfigurationPage() {
                                     className="btn btn-secondary mt-3 d-inline-flex align-items-center gap-2"
                                     onClick={() => setEditingUser(null)}
                                 >
-                                    <FaTimes />
+                                    <FaTimes aria-hidden="true" />
                                     <span>Annuler</span>
                                 </button>
                             )}
@@ -176,12 +178,14 @@ export default function UsersConfigurationPage() {
                 </div>
 
                 <div className="col-lg-8">
-                    <div className="card border-0 shadow-sm">
+                    <div className="card">
                         <div className="card-body">
-                            <form className="row g-2 mb-3" onSubmit={handleSearch}>
+                            <form className="row g-2 mb-3" onSubmit={handleSearch} role="search">
                                 <div className="col-md-9">
+                                    <label htmlFor="users-search" className="visually-hidden">Rechercher un utilisateur</label>
                                     <input
-                                        type="text"
+                                        id="users-search"
+                                        type="search"
                                         className="form-control"
                                         placeholder="Rechercher un utilisateur..."
                                         value={search}
@@ -189,11 +193,8 @@ export default function UsersConfigurationPage() {
                                     />
                                 </div>
                                 <div className="col-md-3">
-                                    <button
-                                        type="submit"
-                                        className="btn btn-dark w-100 d-flex align-items-center justify-content-center gap-2"
-                                    >
-                                        <FaSearch />
+                                    <button type="submit" className="btn btn-dark w-100 d-flex align-items-center justify-content-center gap-2">
+                                        <FaSearch aria-hidden="true" />
                                         <span>Rechercher</span>
                                     </button>
                                 </div>
@@ -204,74 +205,69 @@ export default function UsersConfigurationPage() {
                             ) : (
                                 <div className="table-responsive">
                                     <table className="table table-hover align-middle">
+                                        <caption className="visually-hidden">Liste des utilisateurs</caption>
                                         <thead>
                                             <tr>
-                                                <th>Nom</th>
-                                                <th>Email</th>
-                                                <th>Rôle</th>
-                                                <th>Équipe</th>
-                                                <th>Actif</th>
-                                                <th>Actions</th>
+                                                <th scope="col">Nom</th>
+                                                <th scope="col">E-mail</th>
+                                                <th scope="col">Rôle</th>
+                                                <th scope="col">Équipe</th>
+                                                <th scope="col">Statut</th>
+                                                <th scope="col">Actions</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             {users.length > 0 ? (
-                                                users.map((user) => (
-                                                    <tr key={user.id}>
-                                                        <td className="fw-semibold">{user.name}</td>
-                                                        <td>{user.email}</td>
-                                                        <td>
-                                                            <span className={`badge ${getRoleBadgeClass(user.role)}`}>
-                                                                {getRoleLabel(user.role)}
-                                                            </span>
-                                                        </td>
-                                                        <td>{user.team?.name || '-'}</td>
-                                                        <td>
-                                                            <span
-                                                                className={`badge ${
-                                                                    user.is_active ? 'bg-success' : 'bg-secondary'
-                                                                }`}
-                                                            >
-                                                                {user.is_active ? 'Oui' : 'Non'}
-                                                            </span>
-                                                        </td>
-                                                        <td>
-                                                            <div className="d-flex flex-wrap gap-2">
-                                                                <button
-                                                                    type="button"
-                                                                    className="btn btn-primary btn-sm d-inline-flex align-items-center gap-2"
-                                                                    onClick={() => setEditingUser(user)}
-                                                                >
-                                                                    <FaEdit />
-                                                                    <span className="d-none d-md-inline">Modifier</span>
-                                                                </button>
+                                                users.map((user) => {
+                                                    const badge = ROLE_BADGES[user.role] || { className: 'bg-secondary', label: user.role || '-' };
 
-                                                                <button
-                                                                    type="button"
-                                                                    className="btn btn-warning btn-sm d-inline-flex align-items-center gap-2"
-                                                                    onClick={() => handlePasswordReset(user.id)}
-                                                                >
-                                                                    <FaKey />
-                                                                    <span className="d-none d-md-inline">Password</span>
-                                                                </button>
+                                                    return (
+                                                        <tr key={user.id}>
+                                                            <td className="fw-semibold">{user.name}</td>
+                                                            <td>{user.email}</td>
+                                                            <td><span className={`badge ${badge.className}`}>{badge.label}</span></td>
+                                                            <td>{user.team?.name || '-'}</td>
+                                                            <td>
+                                                                <span className={`badge ${user.is_active ? 'bg-success' : 'bg-secondary'}`}>
+                                                                    {user.is_active ? 'Actif' : 'Inactif'}
+                                                                </span>
+                                                            </td>
+                                                            <td>
+                                                                <div className="d-flex flex-wrap gap-2">
+                                                                    <button
+                                                                        type="button"
+                                                                        className="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-2"
+                                                                        onClick={() => setEditingUser(user)}
+                                                                    >
+                                                                        <FaEdit aria-hidden="true" />
+                                                                        <span>Modifier</span>
+                                                                    </button>
 
-                                                                <ConfirmButton
-                                                                    className="btn btn-secondary btn-sm d-inline-flex align-items-center gap-2"
-                                                                    confirmMessage={`Changer le statut de ${user.name} ?`}
-                                                                    onConfirm={() => handleStatusToggle(user)}
-                                                                >
-                                                                    {user.is_active ? <FaToggleOff /> : <FaToggleOn />}
-                                                                    <span className="d-none d-md-inline">
-                                                                        {user.is_active ? 'Désactiver' : 'Activer'}
-                                                                    </span>
-                                                                </ConfirmButton>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))
+                                                                    <button
+                                                                        type="button"
+                                                                        className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2"
+                                                                        onClick={() => handlePasswordReset(user)}
+                                                                    >
+                                                                        <FaKey aria-hidden="true" />
+                                                                        <span>Mot de passe</span>
+                                                                    </button>
+
+                                                                    <ConfirmButton
+                                                                        className="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-2"
+                                                                        confirmMessage={`${user.is_active ? 'Désactiver' : 'Activer'} le compte de ${user.name} ?`}
+                                                                        onConfirm={() => handleStatusToggle(user)}
+                                                                    >
+                                                                        {user.is_active ? <FaToggleOff aria-hidden="true" /> : <FaToggleOn aria-hidden="true" />}
+                                                                        <span>{user.is_active ? 'Désactiver' : 'Activer'}</span>
+                                                                    </ConfirmButton>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })
                                             ) : (
                                                 <tr>
-                                                    <td colSpan="6" className="text-center">
+                                                    <td colSpan="6">
                                                         <EmptyState
                                                             title="Aucun utilisateur trouvé"
                                                             description="Essayez un autre mot-clé ou créez un nouvel utilisateur."
@@ -283,6 +279,12 @@ export default function UsersConfigurationPage() {
                                     </table>
                                 </div>
                             )}
+
+                            <Pagination
+                                currentPage={pagination.current_page}
+                                lastPage={pagination.last_page}
+                                onPageChange={(page) => loadUsers({ page, term: search })}
+                            />
                         </div>
                     </div>
                 </div>

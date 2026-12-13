@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
     FaChartLine,
     FaCogs,
@@ -7,98 +7,87 @@ import {
     FaTachometerAlt,
     FaTimes,
     FaUsers,
+    FaCalculator,
 } from 'react-icons/fa';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 
-export default function Sidebar({ mobile = false, onNavigate = null, onClose ,isOpen}) {
+const commonLinks = [
+    { to: '/', label: 'Tableau de bord', icon: <FaTachometerAlt /> },
+    { to: '/calculations', label: 'Calculer l’efficience', icon: <FaCalculator /> },
+    { to: '/history', label: 'Historique', icon: <FaListAlt /> },
+    { to: '/statistics', label: 'Statistiques', icon: <FaChartLine /> },
+];
+
+const adminLinks = [
+    { to: '/teams', label: 'Gestion des équipes', icon: <FaUsers /> },
+    { to: '/references', label: 'Gestion des références', icon: <FaLayerGroup /> },
+    { to: '/configuration/users', label: 'Configuration', icon: <FaCogs /> },
+];
+
+export default function Sidebar({ isOpen = false, onClose }) {
     const { isAdmin } = useAuth();
-
-    const commonLinks = [
-        { to: '/', label: 'Dashboard', icon: <FaTachometerAlt /> },
-        { to: '/calculations', label: 'Calculer l’efficience', icon: <FaCogs /> },
-        { to: '/history', label: 'Historique', icon: <FaListAlt /> },
-        { to: '/statistics', label: 'Statistiques', icon: <FaChartLine /> },
-    ];
-
-    const adminLinks = [
-       
-        { to: '/teams', label: 'Gestion des équipes', icon: <FaUsers /> },
-        { to: '/references', label: 'Gestion des références', icon: <FaLayerGroup /> },
-        { to: '/configuration/users', label: 'Configuration', icon: <FaCogs /> },
-        
-    ];
-
     const links = isAdmin ? [...commonLinks, ...adminLinks] : commonLinks;
 
-    const handleNavigation = () => {
-        if (mobile && onNavigate) {
-            onNavigate();
+    // Sur mobile, la touche Échap ferme le menu.
+    useEffect(() => {
+        if (!isOpen) {
+            return undefined;
         }
-    };
+
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape') {
+                onClose();
+            }
+        };
+
+        document.addEventListener('keydown', handleKeyDown);
+
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [isOpen, onClose]);
 
     return (
         <>
-            {/* Overlay */}
-            {isOpen && (
-                <div
-                    onClick={onClose}
-                    style={{
-                        position: 'fixed',
-                        top: 0,
-                        left: 0,
-                        width: '100%',
-                        height: '100%',
-                        background: 'rgba(0,0,0,0.4)',
-                        zIndex: 998,
-                    }}
-                />
-            )}
+            {isOpen && <div className="app-overlay d-lg-none" onClick={onClose} aria-hidden="true" />}
 
-            {/* Sidebar */}
             <aside
-                style={{
-                    position: 'fixed',
-                    top: 0,
-                    left: isOpen ? '0' : '-280px',
-                    width: '270px',
-                    height: '100%',
-                    background: 'linear-gradient(180deg, #0d1b4c 0%, #08122f 100%)',
-                    color: '#fff',
-                    padding: '20px',
-                    transition: '0.3s ease',
-                    zIndex: 999,
-                }}
+                id="app-sidebar"
+                className={`app-sidebar ${isOpen ? 'is-open' : ''}`}
+                aria-label="Navigation principale"
             >
-                {/* CLOSE BUTTON */}
-                <div className="d-flex justify-content-between align-items-center mb-4">
+                <div className="d-flex justify-content-between align-items-start mb-4">
                     <div>
-                        <div className="fs-4 fw-bold">LEONI</div>
-                        <small className="opacity-75">Efficiency Management</small>
+                        <div className="app-brand-mark">LEONI</div>
+                        <div className="small opacity-75">Efficiency Management</div>
                     </div>
 
-                    <button className="btn btn-sm btn-light" onClick={onClose}>
-                        ✕
+                    <button
+                        type="button"
+                        className="btn btn-sm btn-outline-light d-lg-none"
+                        onClick={onClose}
+                        aria-label="Fermer le menu"
+                    >
+                        <FaTimes aria-hidden="true" />
                     </button>
                 </div>
 
-                <div className="nav flex-column gap-2">
-                    {links.map((link) => (
-                        <NavLink
-                            key={link.to}
-                            to={link.to}
-                            onClick={onClose}
-                            className={({ isActive }) =>
-                                `nav-link d-flex align-items-center gap-3 px-3 py-3 rounded text-light ${
-                                    isActive ? 'active-link' : ''
-                                }`
-                            }
-                        >
-                            <span>{link.icon}</span>
-                            <span>{link.label}</span>
-                        </NavLink>
-                    ))}
-                </div>
+                <nav>
+                    <ul className="list-unstyled d-flex flex-column gap-1 mb-0">
+                        {links.map((link) => (
+                            <li key={link.to}>
+                                <NavLink
+                                    to={link.to}
+                                    end={link.to === '/'}
+                                    onClick={onClose}
+                                    className="app-nav-link"
+                                >
+                                    <span aria-hidden="true">{link.icon}</span>
+                                    <span>{link.label}</span>
+                                </NavLink>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
             </aside>
         </>
     );

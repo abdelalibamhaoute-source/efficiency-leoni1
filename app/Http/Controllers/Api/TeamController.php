@@ -17,6 +17,8 @@ class TeamController extends Controller
     public function index(Request $request): JsonResponse
     {
         $search = $request->string('search')->toString();
+        // 10 par défaut ; les listes de sélection des formulaires demandent jusqu'à 200.
+        $perPage = min(max((int) $request->query('per_page', 10), 1), 200);
 
         $teams = Team::query()
             ->withCount(['users', 'efficiencyHistories'])
@@ -24,7 +26,7 @@ class TeamController extends Controller
                 $query->where('name', 'like', "%{$search}%");
             })
             ->orderBy('name')
-            ->paginate(10);
+            ->paginate($perPage);
 
         return response()->json($teams);
     }

@@ -39,7 +39,7 @@ export default function AppNavbar({ onToggleSidebar }) {
                 <div className="d-flex align-items-center gap-3">
                     <button
                         type="button"
-                        className="btn btn-light border d-inline-flex align-items-center justify-content-center"
+                        className="btn btn-light border d-inline-flex align-items-center justify-content-center d-lg-none"
                         onClick={onToggleSidebar}
                         aria-label="Ouvrir le menu"
                         style={{

@@ -1,59 +1,94 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Efficiency LEONI
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Application web de calcul et de suivi de l'**efficience** des lignes de production
+(faisceaux et câblage). Elle permet à chaque équipe de calculer son efficience à partir des
+références produits fabriquées, puis à la direction de suivre les résultats dans le temps.
 
-## About Laravel
+## Fonctionnalités
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Calcul d'efficience** par équipe : références, quantités, nombre d'opérateurs, temps de travail, objectif.
+- **Aperçu avant envoi** : l'efficience estimée s'affiche pendant la saisie (indicatif ; la valeur officielle est calculée par le serveur).
+- **Historique** filtrable (équipe, statut, période, recherche) et suppression par équipe et période (administrateurs).
+- **Tableau de bord**, **statistiques** globales et par équipe, **comparaison** des équipes.
+- **Administration** : équipes, références (temps gamme), utilisateurs, activation et désactivation des comptes.
+- **Rôles** :
+  - *administrateur* : accès complet ;
+  - *shift leader* : ses propres calculs et les statistiques de son équipe uniquement.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Règle de calcul
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```
+Efficience (%) = Σ (quantité × temps gamme) ÷ (nombre d'opérateurs × temps de travail) × 100
+Statut : « au-dessus » si efficience ≥ objectif, sinon « en-dessous ».
+```
 
-## Learning Laravel
+Les valeurs sont figées dans l'historique au moment du calcul : une modification ultérieure
+d'un temps gamme n'altère pas les résultats passés.
+**À confirmer avec le métier** : les temps gamme et le temps de travail doivent être exprimés dans la même unité.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Architecture
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+| Couche | Technologies |
+|---|---|
+| Backend | Laravel 12 (PHP 8.2+), API REST, authentification par jetons Sanctum, rôles et permissions (spatie/laravel-permission) |
+| Frontend | React 19, React Router 7, Bootstrap 5.3, thème `resources/css/app.css`, Recharts, Framer Motion |
+| Build | Vite 7, laravel-vite-plugin |
+| Tests | PHPUnit 11 (backend), Vitest 5 + Testing Library (frontend) |
 
-## Laravel Sponsors
+## Installation (développement)
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```bash
+cp .env.example .env
+composer install
+php artisan key:generate
+touch database/database.sqlite          # SQLite par défaut
+php artisan migrate
+php artisan db:seed                     # crée l'administrateur initial (voir ci-dessous)
+npm install
+npm run dev                             # ou npm run build pour la production
+php artisan serve
+```
 
-### Premium Partners
+## Variables d'environnement importantes
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+| Variable | Rôle | Valeur recommandée |
+|---|---|---|
+| `APP_ENV` / `APP_DEBUG` | Environnement et affichage des erreurs | `production` / `false` |
+| `APP_TIMEZONE` | Fuseau des dates saisies et affichées | `Africa/Casablanca` |
+| `SANCTUM_TOKEN_EXPIRATION` | Durée de vie des jetons API, en minutes | `720` (une équipe) |
+| `ADMIN_INITIAL_EMAIL` | E-mail de l'administrateur créé par `db:seed` | e-mail de l'équipe |
+| `ADMIN_INITIAL_PASSWORD` | Mot de passe initial (vide = généré et affiché une fois) | à définir hors du dépôt |
 
-## Contributing
+## Données de démonstration
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+`php artisan db:seed` crée les équipes (`ligne 01`…`caroussel 1`), les références avec leur temps gamme,
+les rôles et permissions, l'administrateur initial et, hors production uniquement, deux comptes shift leader.
+**Aucun mot de passe n'est versionné dans le dépôt.** Les mots de passe générés sont affichés une seule fois dans la console :
+notez-les ou changez-les immédiatement.
 
-## Code of Conduct
+## Tests
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+php artisan test        # PHPUnit : authentification, périmètre des statistiques, règle de calcul
+npm test                # Vitest : formules, formatage, aperçu d'efficience, accessibilité du formulaire de connexion
+npm run build           # vérification de la compilation du frontend
+```
 
-## Security Vulnerabilities
+## Sécurité : points de vigilance
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+- Connexion limitée à 5 tentatives par minute et par couple IP + e-mail (limiteur `login`).
+- Un visiteur anonyme ne peut pas savoir qu'un compte est désactivé sans connaître son mot de passe.
+- Les jetons expirent après `SANCTUM_TOKEN_EXPIRATION` minutes ; une réponse 401 ramène l'utilisateur à l'écran de connexion.
+- Les routes de test d'accès ont été retirées de l'API.
+- Le HTTPS est forcé en production (`URL::forceScheme`).
+- Les jetons sont conservés dans le `localStorage` du navigateur : déployer avec HTTPS et une politique de sécurité du contenu (CSP) stricte.
 
-## License
+## Limites connues
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- La recherche des références « par 4 derniers caractères » utilise `SUBSTR` sous SQLite et `RIGHT` sous MySQL/PostgreSQL.
+- Les données saisies avant le passage à `APP_TIMEZONE=Africa/Casablanca` doivent être contrôlées (voir le rapport d'audit).
+- Pas encore de journal d'audit des suppressions d'historique : prévoir une sauvegarde avant toute purge.
+
+## Licence
+
+Code interne. Le framework Laravel est distribué sous licence MIT.

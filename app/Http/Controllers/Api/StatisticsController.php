@@ -18,6 +18,7 @@ class StatisticsController extends Controller
     public function teamStats(Request $request, Team $team): JsonResponse
     {
         $user = $request->user();
+        $this->validateDateRange($request);
 
         // Shift leader: accès uniquement à son équipe
         if ($user->isShiftLeader() && (int) $user->team_id !== (int) $team->id) {
@@ -156,8 +157,17 @@ class StatisticsController extends Controller
     public function globalStats(Request $request): JsonResponse
     {
         $user = $request->user();
+        $this->validateDateRange($request);
 
-        // Shift leader: global = uniquement sa propre équipe
+        // Shift leader : périmètre limité à sa propre équipe.
+        // Sans équipe rattachée on refuse explicitement : sinon le filtre `when($teamId)`
+        // ne restreint rien et renverrait les statistiques de TOUTES les équipes.
+        if ($user->isShiftLeader() && ! $user->team_id) {
+            return response()->json([
+                'message' => 'Aucune équipe rattachée à votre compte.',
+            ], 403);
+        }
+
         $teamId = $user->isShiftLeader() ? $user->team_id : $request->query('team_id');
 
         $dateFrom = $request->query('date_from');
@@ -245,6 +255,7 @@ class StatisticsController extends Controller
     public function teamsComparison(Request $request): JsonResponse
     {
         $user = $request->user();
+        $this->validateDateRange($request);
 
         $dateFrom = $request->query('date_from');
         $dateTo = $request->query('date_to');

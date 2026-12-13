@@ -119,7 +119,11 @@ class ProductReferenceController extends Controller
 
                     // Recherche par 4 derniers caractères si l'utilisateur saisit peu de caractères
                     if (mb_strlen($search) <= 4) {
-                        $subQuery->orWhereRaw('RIGHT(code, 4) LIKE ?', ["%{$search}%"]);
+                        // SQLite ne fournit pas RIGHT() : on utilise SUBSTR(code, -4) dans ce cas.
+                        $lastFour = \Illuminate\Support\Facades\DB::getDriverName() === 'sqlite'
+                            ? 'SUBSTR(code, -4)'
+                            : 'RIGHT(code, 4)';
+                        $subQuery->orWhereRaw($lastFour.' LIKE ?', ["%{$search}%"]);
                     }
                 });
             })

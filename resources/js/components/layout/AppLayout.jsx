@@ -1,23 +1,23 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import AppNavbar from './AppNavbar';
 import Sidebar from './Sidebar';
 
 export default function AppLayout({ children }) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const closeSidebar = useCallback(() => setSidebarOpen(false), []);
 
     return (
-        <div className="d-flex">
-            {/* Sidebar */}
-            <Sidebar
-                isOpen={sidebarOpen}
-                onClose={() => setSidebarOpen(false)}
-            />
+        <div className="app-shell">
+            <a href="#main-content" className="skip-link">
+                Aller au contenu
+            </a>
 
-            {/* Main */}
-            <div className="flex-grow-1 min-vh-100" style={{ backgroundColor: '#f4f7fb' }}>
+            <Sidebar isOpen={sidebarOpen} onClose={closeSidebar} />
+
+            <div className="app-main-column">
                 <AppNavbar onToggleSidebar={() => setSidebarOpen(true)} />
 
-                <main className="p-4">
+                <main id="main-content" className="app-main" tabIndex={-1}>
                     {children}
                 </main>
             </div>

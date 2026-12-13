@@ -1,0 +1,46 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { APP_LOCALE, APP_TIME_ZONE, formatDateTime, formatNumber, formatPercent } from './formatters';
+
+afterEach(() => {
+    vi.restoreAllMocks();
+});
+
+describe('formatNumber', () => {
+    it('utilise la virgule décimale française', () => {
+        expect(formatNumber(72.5, 2)).toMatch(/72,50/);
+    });
+
+    it('accepte les valeurs texte renvoyées par l’API', () => {
+        expect(formatNumber('2.70', 2)).toMatch(/2,70/);
+    });
+
+    it('retourne zéro pour une valeur invalide', () => {
+        expect(formatNumber('abc', 2)).toMatch(/0,00/);
+    });
+});
+
+describe('formatPercent', () => {
+    it('ajoute le symbole pourcentage', () => {
+        expect(formatPercent(12.3)).toMatch(/12,30\s?%/);
+    });
+});
+
+describe('formatDateTime', () => {
+    it('affiche la date au format français', () => {
+        expect(formatDateTime('2026-12-12T08:30:00Z')).toMatch(/12\/12\/2026/);
+    });
+
+    it('demande explicitement le fuseau de Casablanca, indépendamment du navigateur', () => {
+        const spy = vi.spyOn(Intl, 'DateTimeFormat');
+
+        formatDateTime('2026-12-12T08:30:00Z');
+
+        expect(spy).toHaveBeenCalledWith(APP_LOCALE, expect.objectContaining({ timeZone: APP_TIME_ZONE }));
+        expect(APP_TIME_ZONE).toBe('Africa/Casablanca');
+    });
+
+    it('gère les valeurs absentes ou invalides', () => {
+        expect(formatDateTime(null)).toBe('-');
+        expect(formatDateTime('pas une date')).toBe('-');
+    });
+});
