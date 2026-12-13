@@ -1,3 +1,4 @@
+import { formatAxisDate } from '../../utils/formatters';
 import React, { useEffect, useState } from 'react';
 import {
     Bar,
@@ -121,7 +122,7 @@ export default function StatisticsPage() {
                   title: 'Total calculs',
                   value: globalStats.summary.total_calculations,
                   icon: <FaChartBar />,
-                  bg: 'linear-gradient(135deg, #003d89 0%, #1f5fae 100%)',
+                  bg: 'linear-gradient(135deg, #002857 0%, #0b3f73 100%)',
               },
               {
                   title: 'Moyenne efficience',
@@ -269,7 +270,7 @@ export default function StatisticsPage() {
                                         <ResponsiveContainer width="100%" height={300}>
                                             <LineChart data={globalStats?.charts?.global_trend || []}>
                                                 <CartesianGrid strokeDasharray="3 3" />
-                                                <XAxis dataKey="date" />
+                                                <XAxis dataKey="date" tickFormatter={formatAxisDate} />
                                                 <YAxis />
                                                 <Tooltip />
                                                 <Legend />
@@ -277,7 +278,7 @@ export default function StatisticsPage() {
                                                     type="monotone"
                                                     dataKey="efficiency"
                                                     name="Efficience"
-                                                    stroke="#003d89"
+                                                    stroke="#002857"
                                                     strokeWidth={3}
                                                 />
                                                 <Line
@@ -344,7 +345,7 @@ export default function StatisticsPage() {
                                                 <ResponsiveContainer width="100%" height={300}>
                                                     <LineChart data={teamStats?.charts?.efficiency_trend || []}>
                                                         <CartesianGrid strokeDasharray="3 3" />
-                                                        <XAxis dataKey="date" />
+                                                        <XAxis dataKey="date" tickFormatter={formatAxisDate} />
                                                         <YAxis />
                                                         <Tooltip />
                                                         <Legend />
@@ -352,7 +353,7 @@ export default function StatisticsPage() {
                                                             type="monotone"
                                                             dataKey="efficiency"
                                                             name="Efficience"
-                                                            stroke="#003d89"
+                                                            stroke="#002857"
                                                             strokeWidth={3}
                                                             dot={{ r: 4, strokeWidth: 2, fill: '#ffffff' }}
                                                             activeDot={{ r: 7 }}
@@ -362,7 +363,7 @@ export default function StatisticsPage() {
                                                             type="monotone"
                                                             dataKey="objective"
                                                             name="Objectif"
-                                                            stroke="#b45309"
+                                                            stroke="#5b6470"
                                                             strokeWidth={2.5}
                                                             strokeDasharray="7 5"
                                                             dot={{ r: 3, strokeWidth: 2, fill: '#ffffff' }}

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { APP_LOCALE, APP_TIME_ZONE, formatDateTime, formatNumber, formatPercent } from './formatters';
+import { APP_LOCALE, APP_TIME_ZONE, formatAxisDate, formatDateTime, formatNumber, formatPercent } from './formatters';
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -49,5 +49,11 @@ describe('formatDateTime : heure saisie', () => {
     it('affiche exactement l’heure saisie, sans conversion de fuseau', () => {
         expect(formatDateTime('2026-12-13T13:31:00')).toBe('13/12/2026 13:31');
         expect(formatDateTime('2026-12-13 08:30:00')).toBe('13/12/2026 08:30');
+    });
+});
+
+describe('formatAxisDate', () => {
+    it('affiche les dates des axes en jour/mois', () => {
+        expect(formatAxisDate('2026-12-13')).toBe('13/12');
     });
 });

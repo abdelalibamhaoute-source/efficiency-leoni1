@@ -32,8 +32,9 @@ export default function TeamForm({ initialData, onSubmit, submitting }) {
     return (
         <form onSubmit={handleSubmit}>
             <div className="mb-3">
-                <label className="form-label">Nom de l’équipe</label>
+                <label htmlFor="team_name" className="form-label">Nom de l’équipe</label>
                 <input
+                    id="team_name"
                     type="text"
                     name="name"
                     className="form-control"
@@ -58,7 +59,7 @@ export default function TeamForm({ initialData, onSubmit, submitting }) {
             </div>
 
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-                {submitting ? 'Enregistrement...' : 'Enregistrer'}
+                {submitting ? 'Enregistrement…' : 'Enregistrer'}
             </button>
         </form>
     );

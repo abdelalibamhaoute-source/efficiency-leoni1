@@ -15,6 +15,7 @@ export default function TeamsPage() {
     const [editingTeam, setEditingTeam] = useState(null);
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
+    const [formKey, setFormKey] = useState(0);
 
     const loadTeams = async (page = 1, currentSearch = search) => {
         setLoading(true);
@@ -64,6 +65,7 @@ export default function TeamsPage() {
             }
 
             setEditingTeam(null);
+            setFormKey((key) => key + 1);
             loadTeams();
         } catch (err) {
             setError(err?.response?.data?.message || 'Erreur lors de l’enregistrement.');
@@ -105,6 +107,7 @@ export default function TeamsPage() {
                             </h5>
 
                             <TeamForm
+                                key={formKey}
                                 initialData={editingTeam}
                                 onSubmit={handleCreateOrUpdate}
                                 submitting={submitting}
@@ -113,7 +116,7 @@ export default function TeamsPage() {
                             {editingTeam && (
                                 <button
                                     className="btn btn-secondary mt-3"
-                                    onClick={() => setEditingTeam(null)}
+                                    onClick={() => { setEditingTeam(null); setFormKey((key) => key + 1); }}
                                 >
                                     Annuler
                                 </button>
@@ -151,8 +154,8 @@ export default function TeamsPage() {
                                         <thead>
                                             <tr>
                                                 <th>Nom</th>
-                                                <th>Active</th>
-                                                <th>Users</th>
+                                                <th>Actif</th>
+                                                <th>Utilisateurs</th>
                                                 <th>Historiques</th>
                                                 <th>Actions</th>
                                             </tr>
@@ -173,12 +176,14 @@ export default function TeamsPage() {
                                                             <button
                                                                 className="btn btn-primary btn-sm d-inline-flex align-items-center gap-2"
                                                                 onClick={() => setEditingTeam(team)}
+                                                                aria-label={`Modifier l’équipe ${team.name}`}
                                                             >
                                                                 <FaEdit />
                                                                 <span className="d-none d-md-inline"></span>
                                                             </button>
 
                                                             <ConfirmButton
+                                                                ariaLabel={`Supprimer l’équipe ${team.name}`}
                                                                 className="btn btn-danger btn-sm d-inline-flex align-items-center gap-2"
                                                                 onConfirm={() => handleDelete(team.id)}
                                                             >

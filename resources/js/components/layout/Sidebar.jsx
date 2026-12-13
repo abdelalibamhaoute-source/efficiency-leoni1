@@ -59,7 +59,7 @@ export default function Sidebar({ isOpen = false, onClose }) {
             >
                 <div className="d-flex justify-content-between align-items-start mb-4">
                     <div>
-                        <BrandMark className="app-brand-mark" />
+                        <BrandMark variant="light" className="app-brand-logo" />
                         <div className="small opacity-75">{APP_NAME}</div>
                     </div>
 

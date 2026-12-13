@@ -57,7 +57,7 @@ export default function LoginPage() {
             >
                 <div className="card-body p-4 p-md-5">
                     <header className="text-center mb-4">
-                        <BrandMark className="login-brand" />
+                        <BrandMark variant="dark" className="login-brand-logo" />
                         <h1 id="login-title" className="h4 fw-bold mt-2 mb-1">{APP_NAME}</h1>
                         <p className="text-muted mb-0">Connectez-vous pour continuer</p>
                     </header>

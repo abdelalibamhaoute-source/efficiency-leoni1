@@ -1,3 +1,4 @@
+import { formatAxisDate } from '../../utils/formatters';
 import React from 'react';
 import {
     CartesianGrid,
@@ -47,7 +48,7 @@ function CustomTooltip({ active, payload, label }) {
                     alignItems: 'center',
                     gap: '8px',
                     marginBottom: '6px',
-                    color: '#003d89',
+                    color: '#002857',
                     fontWeight: 600,
                 }}
             >
@@ -62,7 +63,7 @@ function CustomTooltip({ active, payload, label }) {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '8px',
-                    color: '#b45309',
+                    color: '#5b6470',
                     fontWeight: 600,
                 }}
             >
@@ -84,7 +85,7 @@ function CustomLegend() {
                         width: '14px',
                         height: '14px',
                         borderRadius: '50%',
-                        backgroundColor: '#003d89',
+                        backgroundColor: '#002857',
                         display: 'inline-block',
                     }}
                 />
@@ -96,7 +97,7 @@ function CustomLegend() {
                     style={{
                         width: '18px',
                         height: '0',
-                        borderTop: '3px dashed #b45309',
+                        borderTop: '3px dashed #5b6470',
                         display: 'inline-block',
                     }}
                 />
@@ -122,6 +123,7 @@ export default function EfficiencyTrendChart({ data = [], title = 'Évolution de
                         >
                             <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                             <XAxis
+                                tickFormatter={formatAxisDate}
                                 dataKey="date"
                                 tick={{ fill: '#6b7280', fontSize: 12 }}
                                 axisLine={{ stroke: '#d1d5db' }}
@@ -139,7 +141,7 @@ export default function EfficiencyTrendChart({ data = [], title = 'Évolution de
                                 type="monotone"
                                 dataKey="efficiency"
                                 name="Efficience"
-                                stroke="#003d89"
+                                stroke="#002857"
                                 strokeWidth={3}
                                 dot={{ r: 4, strokeWidth: 2, fill: '#ffffff' }}
                                 activeDot={{ r: 7 }}
@@ -150,7 +152,7 @@ export default function EfficiencyTrendChart({ data = [], title = 'Évolution de
                                 type="monotone"
                                 dataKey="objective"
                                 name="Objectif"
-                                stroke="#b45309"
+                                stroke="#5b6470"
                                 strokeWidth={2.5}
                                 strokeDasharray="7 5"
                                 dot={{ r: 3, strokeWidth: 2, fill: '#ffffff' }}

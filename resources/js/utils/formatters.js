@@ -37,6 +37,13 @@ export function formatDateTime(value) {
     }).format(date);
 }
 
+/** Date d'axe de graphique : 2026-12-13 → 13/12. */
+export function formatAxisDate(value) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value ?? ''));
+
+    return match ? `${match[3]}/${match[2]}` : String(value ?? '');
+}
+
 export function formatNumber(value, decimals = 2) {
     const numericValue = Number(value ?? 0);
     const safeValue = Number.isFinite(numericValue) ? numericValue : 0;

@@ -1,9 +1,13 @@
 import React from 'react';
 
+const LOGO_FILES = {
+    dark: '/images/leoni-logo.png',
+    light: '/images/leoni-logo-white.png',
+};
+
 /**
- * Logo LEONI. Pour l'instant, une marque textuelle. Pour utiliser le logo officiel,
- * il suffit de changer le contenu de ce composant ; les pages ne changent pas.
+ * Logo LEONI officiel. "dark" : bleu, pour fond clair. "light" : blanc, pour fond foncé.
  */
-export default function BrandMark({ className = '' }) {
-    return <div className={className}>LEONI</div>;
+export default function BrandMark({ variant = 'dark', className = '' }) {
+    return <img src={LOGO_FILES[variant] || LOGO_FILES.dark} alt="LEONI" className={className} />;
 }

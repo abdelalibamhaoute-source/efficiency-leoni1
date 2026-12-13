@@ -251,7 +251,7 @@ export default function UsersConfigurationPage() {
 
                                                                 <button
                                                                     type="button"
-                                                                    className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2"
+                                                                    className="btn btn-outline-dark btn-sm d-inline-flex align-items-center gap-2"
                                                                     onClick={() => openPasswordDialog(user)}
                                                                 >
                                                                     <FaKey aria-hidden="true" />

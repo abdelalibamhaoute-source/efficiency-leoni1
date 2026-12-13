@@ -37,8 +37,9 @@ export default function ProductReferenceForm({ initialData, onSubmit, submitting
     return (
         <form onSubmit={handleSubmit}>
             <div className="mb-3">
-                <label className="form-label">Code référence</label>
+                <label htmlFor="reference_code" className="form-label">Code référence</label>
                 <input
+                    id="reference_code"
                     type="text"
                     name="code"
                     className="form-control"
@@ -49,8 +50,9 @@ export default function ProductReferenceForm({ initialData, onSubmit, submitting
             </div>
 
             <div className="mb-3">
-                <label className="form-label">Temps gamme</label>
+                <label htmlFor="reference_gamme_time" className="form-label">Temps gamme</label>
                 <input
+                    id="reference_gamme_time"
                     type="number"
                     step="0.01"
                     min="0.01"
@@ -77,7 +79,7 @@ export default function ProductReferenceForm({ initialData, onSubmit, submitting
             </div>
 
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-                {submitting ? 'Enregistrement...' : 'Enregistrer'}
+                {submitting ? 'Enregistrement…' : 'Enregistrer'}
             </button>
         </form>
     );

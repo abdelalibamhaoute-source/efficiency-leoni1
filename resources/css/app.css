@@ -7,11 +7,11 @@
 
 :root {
     /* Couleurs de marque */
-    --leoni-navy-900: #001f47;
-    --leoni-primary: #003d89;
-    --leoni-primary-hover: #002f6b;
-    --leoni-accent: #1f6fd1;
-    --leoni-primary-soft: #e8f0fb;
+    --leoni-navy-900: #001a3a;
+    --leoni-primary: #002857;
+    --leoni-primary-hover: #012756;
+    --leoni-accent: #e79e6b;
+    --leoni-primary-soft: #e6edf6;
 
     /* Sémantique (contrastes WCAG AA sur fond blanc et texte blanc) */
     --leoni-success: #2e7d32;
@@ -30,16 +30,16 @@
     --leoni-radius: 14px;
 
     /* Surcharges Bootstrap 5.3 */
-    --bs-primary: #003d89;
-    --bs-primary-rgb: 0, 61, 137;
-    --bs-link-color: #1f6fd1;
-    --bs-link-color-rgb: 31, 111, 209;
+    --bs-primary: #002857;
+    --bs-primary-rgb: 0, 40, 87;
+    --bs-link-color: #002857;
+    --bs-link-color-rgb: 0, 40, 87;
     --bs-body-font-family: var(--leoni-font);
     --bs-body-color: var(--leoni-ink);
     --bs-body-bg: var(--leoni-bg);
     --bs-border-color: var(--leoni-border);
     --bs-border-radius: 0.5rem;
-    --bs-focus-ring-color: rgba(31, 111, 209, 0.35);
+    --bs-focus-ring-color: rgba(0, 40, 87, 0.35);
 }
 
 /* ---------- Base ---------- */
@@ -55,7 +55,7 @@ body {
 }
 
 :focus-visible {
-    outline: 3px solid var(--leoni-accent);
+    outline: 3px solid var(--leoni-primary);
     outline-offset: 2px;
 }
 
@@ -126,8 +126,8 @@ body {
 
 .form-control:focus,
 .form-select:focus {
-    border-color: var(--leoni-accent);
-    box-shadow: 0 0 0 0.2rem rgba(31, 111, 209, 0.25);
+    border-color: var(--leoni-primary);
+    box-shadow: 0 0 0 0.2rem rgba(0, 40, 87, 0.25);
 }
 
 /* ---------- Cartes, tableaux, badges ---------- */
@@ -256,7 +256,7 @@ body {
     background: rgba(255, 255, 255, 0.16);
     color: #fff;
     font-weight: 700;
-    box-shadow: inset 3px 0 0 #fff;
+    box-shadow: inset 3px 0 0 var(--leoni-accent);
 }
 
 .app-overlay {
@@ -290,7 +290,7 @@ body {
 /* ---------- Connexion ---------- */
 .login-page {
     min-height: 100vh;
-    background: linear-gradient(160deg, var(--leoni-navy-900) 0%, var(--leoni-primary) 60%, #1f5fae 100%);
+    background: linear-gradient(160deg, var(--leoni-navy-900) 0%, var(--leoni-primary) 100%);
 }
 
 .login-brand {
@@ -430,4 +430,18 @@ body {
     border-radius: var(--leoni-radius);
     background: var(--leoni-surface);
     box-shadow: 0 20px 50px rgba(0, 20, 50, 0.3);
+}
+
+/* ---------- Logo officiel LEONI ---------- */
+.app-brand-logo {
+    display: block;
+    height: 38px;
+    width: auto;
+}
+
+.login-brand-logo {
+    display: block;
+    height: 56px;
+    width: auto;
+    margin: 0 auto;
 }

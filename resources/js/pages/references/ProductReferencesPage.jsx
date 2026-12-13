@@ -15,6 +15,7 @@ export default function ProductReferencesPage() {
     const [submitting, setSubmitting] = useState(false);
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
+    const [formKey, setFormKey] = useState(0);
 
     const loadReferences = async (page = 1, currentSearch = search) => {
         setLoading(true);
@@ -64,6 +65,7 @@ export default function ProductReferencesPage() {
             }
 
             setEditingReference(null);
+            setFormKey((key) => key + 1);
             loadReferences();
         } catch (err) {
             setError(err?.response?.data?.message || 'Erreur lors de l’enregistrement.');
@@ -105,6 +107,7 @@ export default function ProductReferencesPage() {
                             </h5>
 
                             <ProductReferenceForm
+                                key={formKey}
                                 initialData={editingReference}
                                 onSubmit={handleCreateOrUpdate}
                                 submitting={submitting}
@@ -113,7 +116,7 @@ export default function ProductReferencesPage() {
                             {editingReference && (
                                 <button
                                     className="btn btn-secondary mt-3"
-                                    onClick={() => setEditingReference(null)}
+                                    onClick={() => { setEditingReference(null); setFormKey((key) => key + 1); }}
                                 >
                                     Annuler
                                 </button>
@@ -152,7 +155,7 @@ export default function ProductReferencesPage() {
                                             <tr>
                                                 <th>Code</th>
                                                 <th>Temps gamme</th>
-                                                <th>Active</th>
+                                                <th>Actif</th>
                                                 <th>Utilisations</th>
                                                 <th>Actions</th>
                                             </tr>
@@ -173,12 +176,14 @@ export default function ProductReferencesPage() {
                                                             <button
                                                                 className="btn btn-primary btn-sm d-inline-flex align-items-center gap-2"
                                                                 onClick={() => setEditingReference(reference)}
+                                                                aria-label={`Modifier la référence ${reference.code}`}
                                                             >
                                                                 <FaEdit />
                                                                 <span className="d-none d-md-inline"></span>
                                                             </button>
 
                                                             <ConfirmButton
+                                                                ariaLabel={`Supprimer la référence ${reference.code}`}
                                                                 className="btn btn-danger btn-sm d-inline-flex align-items-center gap-2"
                                                                 onConfirm={() => handleDelete(reference.id)}
                                                             >
