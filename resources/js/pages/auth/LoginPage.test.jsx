@@ -17,6 +17,6 @@ describe('LoginPage', () => {
 
         expect(screen.getByLabelText('Adresse e-mail')).toHaveAttribute('autocomplete', 'username');
         expect(screen.getByLabelText('Mot de passe')).toHaveAttribute('type', 'password');
-        expect(screen.getByRole('heading', { name: 'Efficiency Management' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Efficiency LEONI' })).toBeInTheDocument();
     });
 });

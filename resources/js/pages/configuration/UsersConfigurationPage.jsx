@@ -7,11 +7,13 @@ import EmptyState from '../../components/common/EmptyState';
 import LoaderOverlay from '../../components/common/LoaderOverlay';
 import PageHeader from '../../components/common/PageHeader';
 import Pagination from '../../components/common/Pagination';
+import PasswordDialog from '../../components/common/PasswordDialog';
 import UserForm from '../../components/forms/UserForm';
+import { roleLabel } from '../../utils/labels';
 
-const ROLE_BADGES = {
-    admin: { className: 'bg-dark', label: 'Admin' },
-    shift_leader: { className: 'bg-primary', label: 'Shift leader' },
+const ROLE_BADGE_CLASSES = {
+    admin: 'bg-dark',
+    shift_leader: 'bg-primary',
 };
 
 function firstValidationError(err) {
@@ -32,6 +34,9 @@ export default function UsersConfigurationPage() {
     const [submitting, setSubmitting] = useState(false);
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
+    const [passwordTarget, setPasswordTarget] = useState(null);
+    const [passwordSubmitting, setPasswordSubmitting] = useState(false);
+    const [passwordError, setPasswordError] = useState('');
 
     // Pagination réelle : l'API renvoie 10 comptes par page, la page doit permettre de tous les atteindre.
     const loadUsers = useCallback(async ({ page = 1, term = '' } = {}) => {
@@ -83,7 +88,7 @@ export default function UsersConfigurationPage() {
             }
 
             setEditingUser(null);
-            setFormKey((key) => key + 1); // remet le formulaire à zéro, mots de passe compris
+            setFormKey((key) => key + 1);
             reload();
         } catch (err) {
             setError(err?.response?.data?.message || firstValidationError(err) || 'Erreur lors de l’enregistrement.');
@@ -105,29 +110,29 @@ export default function UsersConfigurationPage() {
         }
     };
 
-    const handlePasswordReset = async (user) => {
+    const openPasswordDialog = (user) => {
         setMessage('');
-        setError('');
+        setPasswordError('');
+        setPasswordTarget(user);
+    };
 
-        const password = window.prompt(`Nouveau mot de passe pour ${user.name} (8 caractères minimum) :`);
+    const closePasswordDialog = useCallback(() => setPasswordTarget(null), []);
 
-        if (!password) {
-            return;
-        }
-
-        if (password.length < 8) {
-            setError('Le mot de passe doit contenir au moins 8 caractères.');
-            return;
-        }
+    const handlePasswordSubmit = async (password) => {
+        setPasswordSubmitting(true);
+        setPasswordError('');
 
         try {
-            await api.patch(`/users/${user.id}/password`, {
+            await api.patch(`/users/${passwordTarget.id}/password`, {
                 password,
                 password_confirmation: password,
             });
+            setPasswordTarget(null);
             setMessage('Mot de passe mis à jour avec succès.');
         } catch (err) {
-            setError(err?.response?.data?.message || firstValidationError(err) || 'Erreur lors du changement du mot de passe.');
+            setPasswordError(err?.response?.data?.message || firstValidationError(err) || 'Erreur lors du changement du mot de passe.');
+        } finally {
+            setPasswordSubmitting(false);
         }
     };
 
@@ -189,7 +194,7 @@ export default function UsersConfigurationPage() {
                                         className="form-control"
                                         placeholder="Rechercher un utilisateur..."
                                         value={search}
-                                        onChange={(e) => setSearch(e.target.value)}
+                                        onChange={(event) => setSearch(event.target.value)}
                                     />
                                 </div>
                                 <div className="col-md-3">
@@ -218,53 +223,53 @@ export default function UsersConfigurationPage() {
                                         </thead>
                                         <tbody>
                                             {users.length > 0 ? (
-                                                users.map((user) => {
-                                                    const badge = ROLE_BADGES[user.role] || { className: 'bg-secondary', label: user.role || '-' };
+                                                users.map((user) => (
+                                                    <tr key={user.id}>
+                                                        <td className="fw-semibold">{user.name}</td>
+                                                        <td>{user.email}</td>
+                                                        <td>
+                                                            <span className={`badge ${ROLE_BADGE_CLASSES[user.role] || 'bg-secondary'}`}>
+                                                                {roleLabel(user.role)}
+                                                            </span>
+                                                        </td>
+                                                        <td>{user.team?.name || '-'}</td>
+                                                        <td>
+                                                            <span className={`badge ${user.is_active ? 'bg-success' : 'bg-secondary'}`}>
+                                                                {user.is_active ? 'Actif' : 'Inactif'}
+                                                            </span>
+                                                        </td>
+                                                        <td>
+                                                            <div className="d-flex flex-wrap gap-2">
+                                                                <button
+                                                                    type="button"
+                                                                    className="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-2"
+                                                                    onClick={() => setEditingUser(user)}
+                                                                >
+                                                                    <FaEdit aria-hidden="true" />
+                                                                    <span>Modifier</span>
+                                                                </button>
 
-                                                    return (
-                                                        <tr key={user.id}>
-                                                            <td className="fw-semibold">{user.name}</td>
-                                                            <td>{user.email}</td>
-                                                            <td><span className={`badge ${badge.className}`}>{badge.label}</span></td>
-                                                            <td>{user.team?.name || '-'}</td>
-                                                            <td>
-                                                                <span className={`badge ${user.is_active ? 'bg-success' : 'bg-secondary'}`}>
-                                                                    {user.is_active ? 'Actif' : 'Inactif'}
-                                                                </span>
-                                                            </td>
-                                                            <td>
-                                                                <div className="d-flex flex-wrap gap-2">
-                                                                    <button
-                                                                        type="button"
-                                                                        className="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-2"
-                                                                        onClick={() => setEditingUser(user)}
-                                                                    >
-                                                                        <FaEdit aria-hidden="true" />
-                                                                        <span>Modifier</span>
-                                                                    </button>
+                                                                <button
+                                                                    type="button"
+                                                                    className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2"
+                                                                    onClick={() => openPasswordDialog(user)}
+                                                                >
+                                                                    <FaKey aria-hidden="true" />
+                                                                    <span>Mot de passe</span>
+                                                                </button>
 
-                                                                    <button
-                                                                        type="button"
-                                                                        className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2"
-                                                                        onClick={() => handlePasswordReset(user)}
-                                                                    >
-                                                                        <FaKey aria-hidden="true" />
-                                                                        <span>Mot de passe</span>
-                                                                    </button>
-
-                                                                    <ConfirmButton
-                                                                        className="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-2"
-                                                                        confirmMessage={`${user.is_active ? 'Désactiver' : 'Activer'} le compte de ${user.name} ?`}
-                                                                        onConfirm={() => handleStatusToggle(user)}
-                                                                    >
-                                                                        {user.is_active ? <FaToggleOff aria-hidden="true" /> : <FaToggleOn aria-hidden="true" />}
-                                                                        <span>{user.is_active ? 'Désactiver' : 'Activer'}</span>
-                                                                    </ConfirmButton>
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                    );
-                                                })
+                                                                <ConfirmButton
+                                                                    className="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-2"
+                                                                    confirmMessage={`${user.is_active ? 'Désactiver' : 'Activer'} le compte de ${user.name} ?`}
+                                                                    onConfirm={() => handleStatusToggle(user)}
+                                                                >
+                                                                    {user.is_active ? <FaToggleOff aria-hidden="true" /> : <FaToggleOn aria-hidden="true" />}
+                                                                    <span>{user.is_active ? 'Désactiver' : 'Activer'}</span>
+                                                                </ConfirmButton>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))
                                             ) : (
                                                 <tr>
                                                     <td colSpan="6">
@@ -289,6 +294,15 @@ export default function UsersConfigurationPage() {
                     </div>
                 </div>
             </div>
+
+            <PasswordDialog
+                open={passwordTarget !== null}
+                userName={passwordTarget?.name || ''}
+                submitting={passwordSubmitting}
+                error={passwordError}
+                onSubmit={handlePasswordSubmit}
+                onCancel={closePasswordDialog}
+            />
         </div>
     );
 }

@@ -1,3 +1,4 @@
+import { roleLabel } from '../../utils/labels';
 
 import React, { useEffect, useState } from 'react';
 import { FaEnvelope, FaIdBadge, FaLock, FaSave, FaUser, FaUserShield } from 'react-icons/fa';
@@ -156,7 +157,7 @@ export default function AdminProfilePage() {
                                     <div>
                                         <div className="profile-info-label">Rôle</div>
                                         <div className="profile-info-value text-capitalize">
-                                            {user?.role || '-'}
+                                            {roleLabel(user?.role)}
                                         </div>
                                     </div>
                                 </div>
@@ -221,7 +222,7 @@ export default function AdminProfilePage() {
                                                 <input
                                                     type="text"
                                                     className="form-control"
-                                                    value={user?.role || ''}
+                                                    value={roleLabel(user?.role)}
                                                     disabled
                                                 />
                                             </div>

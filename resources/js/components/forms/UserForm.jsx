@@ -122,8 +122,8 @@ export default function UserForm({
                     onChange={handleChange}
                     required
                 >
-                    <option value="shift_leader">Shift Leader</option>
-                    <option value="admin">Admin</option>
+                    <option value="shift_leader">Shift leader</option>
+                    <option value="admin">Administrateur</option>
                 </select>
             </div>
 

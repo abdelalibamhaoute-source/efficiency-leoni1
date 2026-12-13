@@ -1,3 +1,4 @@
+import { roleLabel } from '../../utils/labels';
 import React, { useEffect, useRef, useState } from 'react';
 import { FaBars, FaSignOutAlt, FaUserCircle, FaUserCog } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
@@ -53,14 +54,13 @@ export default function AppNavbar({ onToggleSidebar }) {
 
                     <div>
                         <div className="topbar-title mb-0">Efficiency LEONI</div>
-                        <div className="text-muted small">Gestion de performance</div>
                     </div>
                 </div>
 
                 <div className="d-flex align-items-center gap-3" ref={menuRef}>
                     <div className="text-end d-none d-md-block">
                         <div className="fw-semibold">{user?.name}</div>
-                        <div className="text-muted small">{user?.role}</div>
+                        <div className="text-muted small">{roleLabel(user?.role)}</div>
                     </div>
 
                     <div className="position-relative">

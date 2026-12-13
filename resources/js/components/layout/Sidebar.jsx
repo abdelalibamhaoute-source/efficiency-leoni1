@@ -1,3 +1,5 @@
+import BrandMark from '../common/BrandMark';
+import { APP_NAME } from '../../utils/labels';
 import React, { useEffect } from 'react';
 import {
     FaChartLine,
@@ -57,8 +59,8 @@ export default function Sidebar({ isOpen = false, onClose }) {
             >
                 <div className="d-flex justify-content-between align-items-start mb-4">
                     <div>
-                        <div className="app-brand-mark">LEONI</div>
-                        <div className="small opacity-75">Efficiency Management</div>
+                        <BrandMark className="app-brand-mark" />
+                        <div className="small opacity-75">{APP_NAME}</div>
                     </div>
 
                     <button

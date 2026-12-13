@@ -1,3 +1,5 @@
+import BrandMark from '../../components/common/BrandMark';
+import { APP_NAME } from '../../utils/labels';
 import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -55,8 +57,8 @@ export default function LoginPage() {
             >
                 <div className="card-body p-4 p-md-5">
                     <header className="text-center mb-4">
-                        <div className="login-brand">LEONI</div>
-                        <h1 id="login-title" className="h4 fw-bold mt-2 mb-1">Efficiency Management</h1>
+                        <BrandMark className="login-brand" />
+                        <h1 id="login-title" className="h4 fw-bold mt-2 mb-1">{APP_NAME}</h1>
                         <p className="text-muted mb-0">Connectez-vous pour continuer</p>
                     </header>
 
