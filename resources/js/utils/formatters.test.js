@@ -44,3 +44,10 @@ describe('formatDateTime', () => {
         expect(formatDateTime('pas une date')).toBe('-');
     });
 });
+
+describe('formatDateTime : heure saisie', () => {
+    it('affiche exactement l’heure saisie, sans conversion de fuseau', () => {
+        expect(formatDateTime('2026-12-13T13:31:00')).toBe('13/12/2026 13:31');
+        expect(formatDateTime('2026-12-13 08:30:00')).toBe('13/12/2026 08:30');
+    });
+});

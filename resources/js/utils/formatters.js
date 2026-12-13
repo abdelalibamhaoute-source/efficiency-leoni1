@@ -1,13 +1,27 @@
 /**
- * Formatage pour l'affichage. Les dates sont toujours affichées à l'heure de Casablanca,
- * indépendamment du fuseau du navigateur (usine au Maroc, données saisies en heure locale).
+ * Formatage pour l'affichage.
+ *
+ * Une date de calcul est saisie en heure locale de l'usine et renvoyée par le serveur sans fuseau
+ * (ex. 2026-12-13T13:31:00) : elle est affichée telle quelle, sans aucune conversion, car les
+ * données de fuseau du navigateur et du serveur peuvent différer. Les dates avec fuseau restent
+ * converties à l'heure de Casablanca.
  */
 export const APP_LOCALE = 'fr-MA';
 export const APP_TIME_ZONE = 'Africa/Casablanca';
 
+const NAIVE_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/;
+
 export function formatDateTime(value) {
     if (!value) {
         return '-';
+    }
+
+    const naive = NAIVE_DATE_TIME.exec(String(value));
+
+    if (naive) {
+        const [, year, month, day, hours, minutes] = naive;
+
+        return `${day}/${month}/${year} ${hours}:${minutes}`;
     }
 
     const date = new Date(value);

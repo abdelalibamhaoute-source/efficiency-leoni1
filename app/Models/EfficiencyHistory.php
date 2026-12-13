@@ -43,4 +43,13 @@ class EfficiencyHistory extends Model
     {
         return $this->hasMany(EfficiencyHistoryReference::class);
     }
+
+    /**
+     * Les dates sont des heures locales de l'usine : on les sérialise sans fuseau
+     * (ex. 2026-12-13T13:31:00) pour éviter toute conversion côté serveur ou navigateur.
+     */
+    protected function serializeDate(\DateTimeInterface $date): string
+    {
+        return $date->format('Y-m-d\TH:i:s');
+    }
 }
