@@ -71,3 +71,16 @@ export function toLocalDateTimeInput(date = new Date()) {
 
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
+
+/** Libellé d'infobulle : une date ISO devient JJ/MM/AAAA, les autres libellés restent tels quels. */
+export function formatLabelOrDate(value) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(String(value ?? '')) ? formatDateOnly(value) : String(value ?? '');
+}
+
+/** Valeur d'infobulle : entier sans décimales, sinon deux décimales à la française. */
+export function formatTooltipValue(value, name) {
+    const numeric = Number(value);
+    const text = Number.isInteger(numeric) ? formatNumber(numeric, 0) : formatNumber(numeric, 2);
+
+    return [text, name];
+}

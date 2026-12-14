@@ -27,7 +27,7 @@ import AlertMessage from '../../components/common/AlertMessage';
 import PageHeader from '../../components/common/PageHeader';
 import { useAuth } from '../../contexts/AuthContext';
 import LoaderOverlay from '../../components/common/LoaderOverlay';
-import { formatPercent } from '../../utils/formatters';
+import { formatLabelOrDate, formatPercent, formatTooltipValue } from '../../utils/formatters';
 import PageWrapper from '../../components/common/PageWrapper';
 import AnimatedCard from '../../components/common/AnimatedCard';
 
@@ -160,8 +160,9 @@ export default function StatisticsPage() {
                         <form className="row g-3" onSubmit={handleSubmit}>
                             {isAdmin && (
                                 <div className="col-md-4">
-                                    <label className="form-label">Équipe</label>
+                                    <label htmlFor="stats_team" className="form-label">Équipe</label>
                                     <select
+                                        id="stats_team"
                                         className="form-select"
                                         value={selectedTeam}
                                         onChange={(e) => setSelectedTeam(e.target.value)}
@@ -177,8 +178,9 @@ export default function StatisticsPage() {
                             )}
 
                             <div className="col-md-3">
-                                <label className="form-label">Date début</label>
+                                <label htmlFor="stats_date_from" className="form-label">Date début</label>
                                 <input
+                                        id="stats_date_from"
                                     type="date"
                                     className="form-control"
                                     value={dateFrom}
@@ -187,8 +189,9 @@ export default function StatisticsPage() {
                             </div>
 
                             <div className="col-md-3">
-                                <label className="form-label">Date fin</label>
+                                <label htmlFor="stats_date_to" className="form-label">Date fin</label>
                                 <input
+                                        id="stats_date_to"
                                     type="date"
                                     className="form-control"
                                     value={dateTo}
@@ -272,7 +275,7 @@ export default function StatisticsPage() {
                                                 <CartesianGrid strokeDasharray="3 3" />
                                                 <XAxis dataKey="date" tickFormatter={formatAxisDate} />
                                                 <YAxis />
-                                                <Tooltip />
+                                                <Tooltip labelFormatter={formatLabelOrDate} formatter={formatTooltipValue} />
                                                 <Legend />
                                                 <Line
                                                     type="monotone"
@@ -307,7 +310,7 @@ export default function StatisticsPage() {
                                                 <CartesianGrid strokeDasharray="3 3" />
                                                 <XAxis dataKey="team_name" />
                                                 <YAxis />
-                                                <Tooltip />
+                                                <Tooltip labelFormatter={formatLabelOrDate} formatter={formatTooltipValue} />
                                                 <Legend />
 
                                                 <Bar dataKey="average_efficiency" name="Efficience moyenne">
@@ -347,7 +350,7 @@ export default function StatisticsPage() {
                                                         <CartesianGrid strokeDasharray="3 3" />
                                                         <XAxis dataKey="date" tickFormatter={formatAxisDate} />
                                                         <YAxis />
-                                                        <Tooltip />
+                                                        <Tooltip labelFormatter={formatLabelOrDate} formatter={formatTooltipValue} />
                                                         <Legend />
                                                       <Line
                                                             type="monotone"
@@ -387,7 +390,7 @@ export default function StatisticsPage() {
                                                         <CartesianGrid strokeDasharray="3 3" />
                                                         <XAxis dataKey="code" />
                                                         <YAxis />
-                                                        <Tooltip />
+                                                        <Tooltip labelFormatter={formatLabelOrDate} formatter={formatTooltipValue} />
                                                         <Legend />
 
                                                         <Bar dataKey="total_quantity" name="Quantité totale">

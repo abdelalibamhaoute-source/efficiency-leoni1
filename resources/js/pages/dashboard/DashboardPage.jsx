@@ -59,7 +59,7 @@ export default function DashboardPage() {
             <div>
                 <div className="page-hero">
                     <div className="soft-panel">
-                        <h1 className="page-section-title">Dashboard</h1>
+                        <h1 className="page-section-title">Tableau de bord</h1>
                         <p className="page-section-subtitle">
                             {isAdmin
                                 ? 'Vue globale de performance de toutes les équipes.'

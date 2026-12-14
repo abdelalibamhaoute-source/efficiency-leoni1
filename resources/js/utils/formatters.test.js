@@ -8,6 +8,8 @@ import {
     formatNumber,
     formatPercent,
     toLocalDateTimeInput,
+    formatLabelOrDate,
+    formatTooltipValue,
 } from './formatters';
 
 afterEach(() => {
@@ -77,5 +79,19 @@ describe('formatDateOnly', () => {
 describe('toLocalDateTimeInput', () => {
     it('produit la valeur d’un champ datetime-local en heure locale', () => {
         expect(toLocalDateTimeInput(new Date(2026, 11, 13, 13, 31))).toBe('2026-12-13T13:31');
+    });
+});
+
+describe('formatLabelOrDate', () => {
+    it('transforme une date ISO et laisse les autres libellés', () => {
+        expect(formatLabelOrDate('2026-12-13')).toBe('13/12/2026');
+        expect(formatLabelOrDate('caroussel 1')).toBe('caroussel 1');
+    });
+});
+
+describe('formatTooltipValue', () => {
+    it('affiche les décimales à la française et les entiers sans décimales', () => {
+        expect(formatTooltipValue(82.6, 'Efficience')).toEqual(['82,60', 'Efficience']);
+        expect(formatTooltipValue(140, 'Quantité totale')).toEqual(['140', 'Quantité totale']);
     });
 });

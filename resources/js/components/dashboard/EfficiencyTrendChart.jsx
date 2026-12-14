@@ -1,4 +1,4 @@
-import { formatAxisDate } from '../../utils/formatters';
+import { formatAxisDate, formatLabelOrDate, formatNumber } from '../../utils/formatters';
 import React from 'react';
 import {
     CartesianGrid,
@@ -39,7 +39,7 @@ function CustomTooltip({ active, payload, label }) {
                     marginBottom: '8px',
                 }}
             >
-                {label}
+                {formatLabelOrDate(label)}
             </div>
 
             <div
@@ -54,7 +54,7 @@ function CustomTooltip({ active, payload, label }) {
             >
                 <FaChartLine />
                 <span>
-                    Efficience : {efficiency?.value ?? 0}%
+                    Efficience : {formatNumber(efficiency?.value ?? 0, 2)} %
                 </span>
             </div>
 
@@ -69,7 +69,7 @@ function CustomTooltip({ active, payload, label }) {
             >
                 <FaBullseye />
                 <span>
-                    Objectif : {objective?.value ?? 0}%
+                    Objectif : {formatNumber(objective?.value ?? 0, 2)} %
                 </span>
             </div>
         </div>
