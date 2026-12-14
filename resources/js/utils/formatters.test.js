@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { APP_LOCALE, APP_TIME_ZONE, formatAxisDate, formatDateTime, formatNumber, formatPercent } from './formatters';
+import {
+    APP_LOCALE,
+    APP_TIME_ZONE,
+    formatAxisDate,
+    formatDateOnly,
+    formatDateTime,
+    formatNumber,
+    formatPercent,
+    toLocalDateTimeInput,
+} from './formatters';
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -55,5 +64,18 @@ describe('formatDateTime : heure saisie', () => {
 describe('formatAxisDate', () => {
     it('affiche les dates des axes en jour/mois', () => {
         expect(formatAxisDate('2026-12-13')).toBe('13/12');
+    });
+});
+
+describe('formatDateOnly', () => {
+    it('affiche une date saisie en JJ/MM/AAAA', () => {
+        expect(formatDateOnly('2026-12-13')).toBe('13/12/2026');
+        expect(formatDateOnly('')).toBe('-');
+    });
+});
+
+describe('toLocalDateTimeInput', () => {
+    it('produit la valeur d’un champ datetime-local en heure locale', () => {
+        expect(toLocalDateTimeInput(new Date(2026, 11, 13, 13, 31))).toBe('2026-12-13T13:31');
     });
 });

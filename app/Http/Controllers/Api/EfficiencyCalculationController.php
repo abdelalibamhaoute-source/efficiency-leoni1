@@ -72,7 +72,7 @@ class EfficiencyCalculationController extends Controller
                 'objective' => $history->objective,
                 'efficiency_value' => $history->efficiency_value,
                 'status' => $history->status,
-                'calculation_date' => $history->calculation_date,
+                'calculation_date' => $history->calculationDateLocal(),
                 'references' => $history->references->map(function ($detail) {
                     return [
                         'id' => $detail->id,

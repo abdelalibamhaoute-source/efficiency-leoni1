@@ -21,7 +21,7 @@ class StoreEfficiencyCalculationRequest extends FormRequest
             'objective' => ['required', 'numeric', 'min:0.01'],
             'operator_count' => ['required', 'integer', 'min:1'],
             'work_time' => ['required', 'numeric', 'min:0.01'],
-            'calculation_date' => ['nullable', 'date'],
+            'calculation_date' => ['required', 'date'],
             'references' => ['required', 'array', 'min:1'],
             'references.*.product_reference_id' => ['required', 'integer', 'exists:product_references,id'],
             'references.*.quantity' => ['required', 'integer', 'min:1'],

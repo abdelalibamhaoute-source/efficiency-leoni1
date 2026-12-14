@@ -1,3 +1,4 @@
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import React, { useEffect, useState } from 'react';
 import { FaSearch, FaTrash } from 'react-icons/fa';
 import api from '../../api/axios';
@@ -7,7 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import EmptyState from '../../components/common/EmptyState';
 import LoaderOverlay from '../../components/common/LoaderOverlay';
 import StatBadge from '../../components/common/StatBadge';
-import { formatDateTime, formatPercent } from '../../utils/formatters';
+import { formatDateOnly, formatDateTime, formatPercent } from '../../utils/formatters';
 
 export default function EfficiencyHistoryPage() {
     const { isAdmin } = useAuth();
@@ -109,6 +110,8 @@ export default function EfficiencyHistoryPage() {
         });
     };
 
+    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+
     const handleDeleteHistory = async () => {
         setMessage('');
         setError('');
@@ -118,14 +121,16 @@ export default function EfficiencyHistoryPage() {
             return;
         }
 
-        const confirmed = window.confirm(
-            'Êtes-vous sûr de vouloir supprimer l’historique des équipes sélectionnées ?'
-        );
-
-        if (!confirmed) {
+        if (!deleteFilters.date_from || !deleteFilters.date_to) {
+            setError('Veuillez choisir la période à supprimer (date de début et date de fin).');
             return;
         }
 
+        setConfirmDeleteOpen(true);
+    };
+
+    const confirmDeleteHistory = async () => {
+        setConfirmDeleteOpen(false);
         setDeleting(true);
 
         try {
@@ -169,6 +174,15 @@ export default function EfficiencyHistoryPage() {
             {isAdmin && (
                 <div className="card border-0 shadow-sm mb-4">
                     <div className="card-body">
+                        <ConfirmDialog
+                            open={confirmDeleteOpen}
+                            title="Supprimer l’historique"
+                            message={`Supprimer définitivement l’historique de ${deleteFilters.team_ids.length} équipe(s) du ${formatDateOnly(deleteFilters.date_from)} au ${formatDateOnly(deleteFilters.date_to)} ? Cette action est irréversible.`}
+                            confirmLabel="Supprimer"
+                            danger
+                            onCancel={() => setConfirmDeleteOpen(false)}
+                            onConfirm={confirmDeleteHistory}
+                        />
                         <h5 className="mb-3 d-flex align-items-center gap-2">
                             <FaTrash className="text-danger" />
                             <span>Suppression de l’historique par équipe</span>
@@ -207,33 +221,38 @@ export default function EfficiencyHistoryPage() {
                             </div>
 
                             <div className="col-md-3">
-                                <label className="form-label">Date début</label>
+                                <label htmlFor="delete_date_from" className="form-label">Date début</label>
                                 <input
                                     type="date"
                                     name="date_from"
                                     className="form-control"
+                                    id="delete_date_from"
                                     value={deleteFilters.date_from}
                                     onChange={handleDeleteFilterChange}
                                 />
                             </div>
 
                             <div className="col-md-3">
-                                <label className="form-label">Date fin</label>
+                                <label htmlFor="delete_date_to" className="form-label">Date fin</label>
                                 <input
                                     type="date"
                                     name="date_to"
                                     className="form-control"
+                                    id="delete_date_to"
                                     value={deleteFilters.date_to}
                                     onChange={handleDeleteFilterChange}
                                 />
                             </div>
                         </div>
 
+                        {(deleteFilters.team_ids.length === 0 || !deleteFilters.date_from || !deleteFilters.date_to) && (
+                            <p className="text-muted small mb-2">Choisissez au moins une équipe et une période (date de début et date de fin).</p>
+                        )}
                         <button
                             type="button"
                             className="btn btn-danger d-inline-flex align-items-center gap-2"
                             onClick={handleDeleteHistory}
-                            disabled={deleting}
+                            disabled={deleting || deleteFilters.team_ids.length === 0 || !deleteFilters.date_from || !deleteFilters.date_to}
                         >
                             <FaTrash />
                             <span>
@@ -252,6 +271,7 @@ export default function EfficiencyHistoryPage() {
                                 type="text"
                                 name="search"
                                 className="form-control"
+                                aria-label="Recherche équipe ou référence"
                                 placeholder="Recherche équipe / référence"
                                 value={filters.search}
                                 onChange={handleChange}
@@ -261,6 +281,7 @@ export default function EfficiencyHistoryPage() {
                         {isAdmin && (
                             <div className="col-md-2">
                                 <select
+                                    aria-label="Filtrer par équipe"
                                     name="team_id"
                                     className="form-select"
                                     value={filters.team_id}
@@ -278,6 +299,7 @@ export default function EfficiencyHistoryPage() {
 
                         <div className="col-md-2">
                             <select
+                                aria-label="Filtrer par statut"
                                 name="status"
                                 className="form-select"
                                 value={filters.status}
@@ -294,6 +316,7 @@ export default function EfficiencyHistoryPage() {
                                 type="date"
                                 name="date_from"
                                 className="form-control"
+                                aria-label="Date de début du filtre"
                                 value={filters.date_from}
                                 onChange={handleChange}
                             />
@@ -304,6 +327,7 @@ export default function EfficiencyHistoryPage() {
                                 type="date"
                                 name="date_to"
                                 className="form-control"
+                                aria-label="Date de fin du filtre"
                                 value={filters.date_to}
                                 onChange={handleChange}
                             />

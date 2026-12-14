@@ -16,8 +16,8 @@ class DeleteEfficiencyHistoryRequest extends FormRequest
         return [
             'team_ids' => ['required', 'array', 'min:1'],
             'team_ids.*' => ['integer', 'exists:teams,id'],
-            'date_from' => ['nullable', 'date'],
-            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+            'date_from' => ['required', 'date'],
+            'date_to' => ['required', 'date', 'after_or_equal:date_from'],
         ];
     }
 
@@ -29,6 +29,8 @@ class DeleteEfficiencyHistoryRequest extends FormRequest
             'team_ids.min' => 'Veuillez sélectionner au moins une équipe.',
             'team_ids.*.exists' => 'Une équipe sélectionnée est invalide.',
             'date_to.after_or_equal' => 'La date de fin doit être supérieure ou égale à la date de début.',
+            'date_from.required' => 'Veuillez choisir la date de début.',
+            'date_to.required' => 'Veuillez choisir la date de fin.',
         ];
     }
 }

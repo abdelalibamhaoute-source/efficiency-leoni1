@@ -83,7 +83,7 @@ class StatisticsController extends Controller
             ->map(function (EfficiencyHistory $history) {
                 return [
                     'id' => $history->id,
-                    'calculation_date' => $history->calculation_date,
+                    'calculation_date' => $history->calculationDateLocal(),
                     'efficiency_value' => $history->efficiency_value,
                     'objective' => $history->objective,
                     'status' => $history->status,

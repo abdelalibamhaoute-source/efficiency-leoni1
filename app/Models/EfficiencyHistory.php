@@ -52,4 +52,12 @@ class EfficiencyHistory extends Model
     {
         return $date->format('Y-m-d\TH:i:s');
     }
+
+    /**
+     * Date de calcul telle qu'elle a été saisie (heure locale, sans fuseau), pour l'API.
+     */
+    public function calculationDateLocal(): ?string
+    {
+        return $this->calculation_date?->format('Y-m-d\TH:i:s');
+    }
 }

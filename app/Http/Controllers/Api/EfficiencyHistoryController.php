@@ -110,7 +110,7 @@ class EfficiencyHistoryController extends Controller
                     'objective' => $history->objective,
                     'efficiency_value' => $history->efficiency_value,
                     'status' => $history->status,
-                    'calculation_date' => $history->calculation_date,
+                    'calculation_date' => $history->calculationDateLocal(),
                     'created_by' => [
                         'id' => $history->creator?->id,
                         'name' => $history->creator?->name,
@@ -166,7 +166,7 @@ class EfficiencyHistoryController extends Controller
                 'objective' => $efficiency_history->objective,
                 'efficiency_value' => $efficiency_history->efficiency_value,
                 'status' => $efficiency_history->status,
-                'calculation_date' => $efficiency_history->calculation_date,
+                'calculation_date' => $efficiency_history->calculationDateLocal(),
                 'created_by' => [
                     'id' => $efficiency_history->creator?->id,
                     'name' => $efficiency_history->creator?->name,

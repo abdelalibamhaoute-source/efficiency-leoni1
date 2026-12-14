@@ -4,6 +4,7 @@ import api from '../../api/axios';
 import AlertMessage from '../../components/common/AlertMessage';
 import PageHeader from '../../components/common/PageHeader';
 import { useAuth } from '../../contexts/AuthContext';
+import { toLocalDateTimeInput } from '../../utils/formatters';
 import { computeEfficiency, computeTotalGammeTime } from '../../utils/efficiency';
 import { formatPercent } from '../../utils/formatters';
 
@@ -20,7 +21,7 @@ export default function EfficiencyCalculationPage() {
         objective: '',
         operator_count: '',
         work_time: '',
-        calculation_date: '',
+        calculation_date: toLocalDateTimeInput(),
     });
 
     const [result, setResult] = useState(null);
@@ -199,6 +200,7 @@ export default function EfficiencyCalculationPage() {
             setResult(response.data.result);
             setMessage(response.data.message || 'Calcul effectué avec succès.');
             setSelectedReferences([]);
+            setForm((prev) => ({ ...prev, calculation_date: toLocalDateTimeInput() }));
         } catch (err) {
             if (err?.response?.data?.errors) {
                 const firstError = Object.values(err.response.data.errors)[0];
@@ -228,11 +230,12 @@ export default function EfficiencyCalculationPage() {
                             <form onSubmit={handleSubmit}>
                                 <div className="row g-3">
                                     <div className="col-md-6">
-                                        <label className="form-label">Objectif</label>
+                                        <label htmlFor="objective" className="form-label">Objectif (%)</label>
                                         <input
                                             type="number"
                                             step="0.01"
                                             min="0.01"
+                                            id="objective"
                                             name="objective"
                                             className="form-control"
                                             value={form.objective}
@@ -242,8 +245,9 @@ export default function EfficiencyCalculationPage() {
                                     </div>
 
                                     <div className="col-md-6">
-                                        <label className="form-label">Équipe</label>
+                                        <label htmlFor="team_id" className="form-label">Équipe</label>
                                         <select
+                                            id="team_id"
                                             name="team_id"
                                             className="form-select"
                                             value={form.team_id}
@@ -261,10 +265,11 @@ export default function EfficiencyCalculationPage() {
                                     </div>
 
                                     <div className="col-md-6">
-                                        <label className="form-label">Nombre d’opérateurs</label>
+                                        <label htmlFor="operator_count" className="form-label">Nombre d’opérateurs</label>
                                         <input
                                             type="number"
                                             min="1"
+                                            id="operator_count"
                                             name="operator_count"
                                             className="form-control"
                                             value={form.operator_count}
@@ -274,11 +279,12 @@ export default function EfficiencyCalculationPage() {
                                     </div>
 
                                     <div className="col-md-6">
-                                        <label className="form-label">Temps de travail</label>
+                                        <label htmlFor="work_time" className="form-label">Temps de travail (heures)</label>
                                         <input
                                             type="number"
                                             step="0.01"
                                             min="0.01"
+                                            id="work_time"
                                             name="work_time"
                                             className="form-control"
                                             value={form.work_time}
@@ -288,10 +294,12 @@ export default function EfficiencyCalculationPage() {
                                     </div>
 
                                     <div className="col-md-6">
-                                        <label className="form-label">Date de calcul</label>
+                                        <label htmlFor="calculation_date" className="form-label">Date de calcul</label>
                                         <input
                                             type="datetime-local"
+                                            id="calculation_date"
                                             name="calculation_date"
+                                            required
                                             className="form-control"
                                             value={form.calculation_date}
                                             onChange={handleChange}
@@ -299,10 +307,11 @@ export default function EfficiencyCalculationPage() {
                                     </div>
 
                                     <div className="col-md-6">
-                                        <label className="form-label">Temps gamme total</label>
+                                        <label htmlFor="total_gamme_time" className="form-label">Temps gamme total</label>
                                         <input
                                             type="text"
                                             className="form-control"
+                                            id="total_gamme_time"
                                             value={totalGammeTime}
                                             readOnly
                                         />
@@ -312,7 +321,7 @@ export default function EfficiencyCalculationPage() {
                                 <hr className="my-4" />
 
                                 <div className="mb-3">
-                                    <label className="form-label">Recherche référence</label>
+                                    <label htmlFor="reference_search" className="form-label">Recherche référence</label>
                                     <div className="input-group">
                                         <span className="input-group-text">
                                             <FaSearch />
@@ -320,6 +329,7 @@ export default function EfficiencyCalculationPage() {
                                         <input
                                             type="text"
                                             className="form-control"
+                                            id="reference_search"
                                             placeholder="Chercher par code ou 4 derniers chiffres"
                                             value={referenceSearch}
                                             onChange={(e) => setReferenceSearch(e.target.value)}
@@ -342,7 +352,7 @@ export default function EfficiencyCalculationPage() {
                                                 <div>
                                                     <div className="fw-semibold">{reference.code}</div>
                                                     <small className="text-muted">
-                                                        TG: {reference.gamme_time}
+                                                        Temps gamme : {reference.gamme_time}
                                                     </small>
                                                 </div>
 
@@ -432,6 +442,9 @@ export default function EfficiencyCalculationPage() {
                                     <FaCalculator />
                                     <span>{submitting ? 'Calcul en cours...' : 'Calculer'}</span>
                                 </button>
+                            {selectedReferences.length === 0 && (
+                                <p className="text-muted small mt-2 mb-0">Ajoutez au moins une référence pour lancer le calcul.</p>
+                            )}
                             </form>
                         </div>
                     </div>
