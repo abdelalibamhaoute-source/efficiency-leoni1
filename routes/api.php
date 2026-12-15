@@ -42,6 +42,9 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/statistics/teams-comparison', [StatisticsController::class, 'teamsComparison'])
         ->middleware('role_or_permission:admin|view own statistics|view global statistics');
 
+    Route::get('/statistics/alerts', [StatisticsController::class, 'alerts'])
+        ->middleware('role_or_permission:admin|view global statistics');
+
     Route::get('/statistics/teams/{team}', [StatisticsController::class, 'teamStats'])
         ->middleware('role_or_permission:admin|view own statistics|view global statistics');
 

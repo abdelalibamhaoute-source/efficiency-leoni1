@@ -41,6 +41,7 @@ class StatisticsController extends Controller
             ->selectRaw('MAX(efficiency_value) as best_efficiency')
             ->selectRaw('MIN(efficiency_value) as lowest_efficiency')
             ->selectRaw('AVG(objective) as average_objective')
+            ->selectRaw('SUM(CASE WHEN efficiency_value >= objective THEN 1 ELSE 0 END) as above_target_count')
             ->first();
 
         $referencesUsedCount = EfficiencyHistoryReference::query()
@@ -140,6 +141,7 @@ class StatisticsController extends Controller
                 'best_efficiency' => round((float) ($summary->best_efficiency ?? 0), 2),
                 'lowest_efficiency' => round((float) ($summary->lowest_efficiency ?? 0), 2),
                 'average_objective' => round((float) ($summary->average_objective ?? 0), 2),
+                'above_target_rate' => $this->aboveTargetRate($summary),
                 'references_used_count' => $referencesUsedCount,
             ],
             'charts' => [
@@ -184,6 +186,7 @@ class StatisticsController extends Controller
             ->selectRaw('MAX(efficiency_value) as best_efficiency')
             ->selectRaw('MIN(efficiency_value) as lowest_efficiency')
             ->selectRaw('AVG(objective) as average_objective')
+            ->selectRaw('SUM(CASE WHEN efficiency_value >= objective THEN 1 ELSE 0 END) as above_target_count')
             ->first();
 
         $teamsStats = (clone $baseQuery)
@@ -240,6 +243,7 @@ class StatisticsController extends Controller
                 'best_efficiency' => round((float) ($summary->best_efficiency ?? 0), 2),
                 'lowest_efficiency' => round((float) ($summary->lowest_efficiency ?? 0), 2),
                 'average_objective' => round((float) ($summary->average_objective ?? 0), 2),
+                'above_target_rate' => $this->aboveTargetRate($summary),
             ],
             'charts' => [
                 'global_trend' => $globalTrend,
@@ -252,6 +256,76 @@ class StatisticsController extends Controller
     /**
      * Comparaison des équipes par période.
      */
+    /** Part des calculs au-dessus de l'objectif, en pourcentage. */
+    private function aboveTargetRate(?object $summary): float
+    {
+        $total = (int) ($summary->total_calculations ?? 0);
+
+        return $total > 0
+            ? round(100 * (int) ($summary->above_target_count ?? 0) / $total, 2)
+            : 0.0;
+    }
+
+    /**
+     * Équipes sous l'objectif tous les jours de la fenêtre (administrateur).
+     * Un jour compte si l'équipe a au moins un calcul ce jour-là et si sa moyenne
+     * d'efficience est inférieure à sa moyenne d'objectif.
+     */
+    public function alerts(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'days' => ['nullable', 'integer', 'min:1', 'max:14'],
+        ]);
+
+        $days = (int) ($validated['days'] ?? 3);
+        $end = now()->startOfDay();
+        $start = $end->copy()->subDays($days - 1);
+
+        $rows = EfficiencyHistory::query()
+            ->with('team:id,name')
+            ->whereDate('calculation_date', '>=', $start->toDateString())
+            ->whereDate('calculation_date', '<=', $end->toDateString())
+            ->get(['id', 'team_id', 'calculation_date', 'efficiency_value', 'objective']);
+
+        $alerts = [];
+
+        foreach ($rows->groupBy('team_id') as $teamId => $teamRows) {
+            $byDay = $teamRows->groupBy(fn ($row) => substr((string) $row->calculation_date, 0, 10));
+            $everyDayBelow = true;
+
+            for ($offset = 0; $offset < $days; $offset++) {
+                $dayRows = $byDay->get($start->copy()->addDays($offset)->toDateString());
+
+                if (! $dayRows || $dayRows->isEmpty()
+                    || (float) $dayRows->avg('efficiency_value') >= (float) $dayRows->avg('objective')) {
+                    $everyDayBelow = false;
+                    break;
+                }
+            }
+
+            if ($everyDayBelow) {
+                $alerts[] = [
+                    'team_id' => $teamId,
+                    'team_name' => $teamRows->first()->team?->name,
+                    'days' => $days,
+                    'average_efficiency' => round((float) $teamRows->avg('efficiency_value'), 2),
+                    'average_objective' => round((float) $teamRows->avg('objective'), 2),
+                ];
+            }
+        }
+
+        usort($alerts, fn ($a, $b) => $a['average_efficiency'] <=> $b['average_efficiency']);
+
+        return response()->json([
+            'filters' => [
+                'from' => $start->toDateString(),
+                'to' => $end->toDateString(),
+                'days' => $days,
+            ],
+            'teams' => $alerts,
+        ]);
+    }
+
     public function teamsComparison(Request $request): JsonResponse
     {
         $user = $request->user();

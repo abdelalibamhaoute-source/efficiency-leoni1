@@ -12,7 +12,10 @@ import KpiCard from '../../components/dashboard/KpiCard';
 import RecentHistoryTable from '../../components/dashboard/RecentHistoryTable';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatPercent } from '../../utils/formatters';
+import { formatGap, teamStatusLabel } from '../../utils/ranking';
 import { PERIOD_OPTIONS, periodToRange } from '../../utils/periods';
+
+const ALERT_DAYS = 3;
 
 function formatTime(date) {
     if (!date) {
@@ -22,6 +25,82 @@ function formatTime(date) {
     return new Intl.DateTimeFormat('fr-MA', { hour: '2-digit', minute: '2-digit' }).format(date);
 }
 
+function TeamAlerts({ alerts }) {
+    const days = alerts.filters?.days ?? ALERT_DAYS;
+    const teams = alerts.teams || [];
+
+    if (teams.length === 0) {
+        return (
+            <div className="alert alert-success" role="status">
+                Aucune équipe sous l’objectif sur les {days} derniers jours.
+            </div>
+        );
+    }
+
+    return (
+        <div className="alert alert-warning" role="alert">
+            <p className="fw-semibold mb-2">
+                {teams.length === 1 ? 'Une équipe est sous l’objectif' : `${teams.length} équipes sont sous l’objectif`} depuis {days} jours consécutifs :
+            </p>
+            <ul className="mb-0">
+                {teams.map((team) => (
+                    <li key={team.team_id}>
+                        <strong>{team.team_name}</strong> : efficience moyenne {formatPercent(team.average_efficiency)} pour un objectif de {formatPercent(team.average_objective)}
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+function TeamRanking({ rows }) {
+    return (
+        <div className="card mb-4">
+            <div className="card-body">
+                <h2 className="h5 fw-bold mb-3">Classement des équipes</h2>
+
+                {rows.length === 0 ? (
+                    <p className="text-muted mb-0">Aucune équipe n’a de calcul sur cette période.</p>
+                ) : (
+                    <div className="table-responsive">
+                        <table className="table table-hover align-middle mb-0">
+                            <caption className="visually-hidden">Équipes classées par efficience moyenne</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Rang</th>
+                                    <th scope="col">Équipe</th>
+                                    <th scope="col" className="text-end">Calculs</th>
+                                    <th scope="col" className="text-end">Efficience moyenne</th>
+                                    <th scope="col" className="text-end">Objectif moyen</th>
+                                    <th scope="col" className="text-end">Écart</th>
+                                    <th scope="col">Statut</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {rows.map((row, index) => (
+                                    <tr key={row.team_id}>
+                                        <td>{index + 1}</td>
+                                        <td className="fw-semibold">{row.team_name}</td>
+                                        <td className="text-end">{row.total_calculations}</td>
+                                        <td className="text-end">{formatPercent(row.average_efficiency)}</td>
+                                        <td className="text-end">{formatPercent(row.average_objective)}</td>
+                                        <td className="text-end">{formatGap(row.average_efficiency - row.average_objective)}</td>
+                                        <td>
+                                            <span className={`badge ${row.status === 'above_target' ? 'text-bg-success' : 'text-bg-danger'}`}>
+                                                {teamStatusLabel(row.status)}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
 export default function DashboardPage() {
     const { isAdmin, user } = useAuth();
 
@@ -29,6 +108,8 @@ export default function DashboardPage() {
     const [refreshKey, setRefreshKey] = useState(0);
     const [globalStats, setGlobalStats] = useState(null);
     const [teamStats, setTeamStats] = useState(null);
+    const [comparison, setComparison] = useState([]);
+    const [alerts, setAlerts] = useState(null);
     const [recentHistory, setRecentHistory] = useState([]);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(true);
@@ -50,10 +131,19 @@ export default function DashboardPage() {
                 });
 
                 let statsData = null;
+                let comparisonRows = [];
+                let alertsData = null;
 
                 if (isAdmin) {
-                    const statsResponse = await api.get('/statistics/global', { params });
+                    const [statsResponse, comparisonResponse, alertsResponse] = await Promise.all([
+                        api.get('/statistics/global', { params }),
+                        api.get('/statistics/teams-comparison', { params }),
+                        api.get('/statistics/alerts', { params: { days: ALERT_DAYS } }),
+                    ]);
+
                     statsData = statsResponse.data;
+                    comparisonRows = comparisonResponse.data.comparison || [];
+                    alertsData = alertsResponse.data;
                 } else if (user?.team?.id) {
                     const statsResponse = await api.get(`/statistics/teams/${user.team.id}`, { params });
                     statsData = statsResponse.data;
@@ -67,6 +157,8 @@ export default function DashboardPage() {
 
                 if (isAdmin) {
                     setGlobalStats(statsData);
+                    setComparison(comparisonRows);
+                    setAlerts(alertsData);
                 } else {
                     setTeamStats(statsData);
                 }
@@ -155,13 +247,15 @@ export default function DashboardPage() {
                     <LoaderOverlay text="Chargement du tableau de bord..." />
                 ) : (
                     <>
+                        {isAdmin && alerts && <TeamAlerts alerts={alerts} />}
+
                         <div className="row g-3 mb-4">
                             <div className="col-md-6 col-xl-3">
                                 <AnimatedCard delay={0.05}>
                                     <KpiCard
                                         title="Total calculs"
                                         value={summary?.total_calculations ?? 0}
-                                        subtitle="Nombre total de calculs"
+                                        subtitle={`${formatPercent(summary?.above_target_rate ?? 0)} au-dessus de l’objectif`}
                                         accent="primary"
                                     />
                                 </AnimatedCard>
@@ -231,6 +325,12 @@ export default function DashboardPage() {
                                 </AnimatedCard>
                             </div>
                         </div>
+
+                        {isAdmin && (
+                            <AnimatedCard delay={0.28}>
+                                <TeamRanking rows={comparison} />
+                            </AnimatedCard>
+                        )}
 
                         <AnimatedCard delay={0.3}>
                             <RecentHistoryTable rows={recentHistory} />
