@@ -1,4 +1,5 @@
 import { formatAxisDate } from '../../utils/formatters';
+import { downloadFile } from '../../utils/download';
 import React, { useEffect, useState } from 'react';
 import {
     Bar,
@@ -13,15 +14,7 @@ import {
     YAxis,
     Cell,
 } from 'recharts';
-import {
-    FaBullseye,
-    FaLayerGroup,
-    FaChartBar,
-    FaChartLine,
-    FaSearch,
-    FaTrophy,
-    FaArrowDown,
-} from 'react-icons/fa';
+import { FaBullseye, FaLayerGroup, FaChartBar, FaChartLine, FaSearch, FaTrophy, FaArrowDown, FaFileExcel } from 'react-icons/fa';
 import api from '../../api/axios';
 import AlertMessage from '../../components/common/AlertMessage';
 import PageHeader from '../../components/common/PageHeader';
@@ -46,6 +39,27 @@ export default function StatisticsPage() {
     const [comparisonStats, setComparisonStats] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [exporting, setExporting] = useState(false);
+
+    async function handleExport() {
+        setExporting(true);
+        setError('');
+
+        const params = {
+            team_id: selectedTeam || undefined,
+            date_from: dateFrom || undefined,
+            date_to: dateTo || undefined,
+        };
+        const suffix = dateFrom || dateTo ? `${dateFrom || 'debut'}_${dateTo || 'fin'}` : 'toutes-periodes';
+
+        try {
+            await downloadFile('/exports/efficiency.xlsx', params, `statistiques-${suffix}.xlsx`);
+        } catch (err) {
+            setError('Export Excel impossible. Réessayez dans quelques instants.');
+        } finally {
+            setExporting(false);
+        }
+    }
 
     const loadTeams = async () => {
         if (!isAdmin) {
@@ -209,6 +223,17 @@ export default function StatisticsPage() {
                                 </button>
                             </div>
                         </form>
+                        <div className="d-flex justify-content-end mt-3">
+                            <button
+                                type="button"
+                                className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2"
+                                onClick={handleExport}
+                                disabled={exporting}
+                            >
+                                <FaFileExcel aria-hidden="true" />
+                                <span>{exporting ? 'Export…' : 'Exporter en Excel'}</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 

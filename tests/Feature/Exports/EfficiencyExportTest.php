@@ -6,6 +6,7 @@ use App\Models\EfficiencyHistory;
 use App\Models\Team;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
+use DOMDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -47,22 +48,28 @@ class EfficiencyExportTest extends TestCase
         return $admin;
     }
 
-    /** Lit une partie du classeur renvoyé par l'API. */
-    private function part(string $binary, string $entry): string
+    /** @return array<string, string> contenu de chaque fichier du classeur */
+    private function parts(string $binary): array
     {
         $path = tempnam(sys_get_temp_dir(), 'xlsx-test');
         file_put_contents($path, $binary);
 
         $zip = new ZipArchive();
         $zip->open($path);
-        $content = (string) $zip->getFromName($entry);
+
+        $parts = [];
+
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $parts[(string) $zip->getNameIndex($i)] = (string) $zip->getFromIndex($i);
+        }
+
         $zip->close();
         unlink($path);
 
-        return $content;
+        return $parts;
     }
 
-    public function test_admin_export_contains_history_and_ranking_sheets(): void
+    public function test_admin_export_contains_statistics_trend_history_and_ranking_with_charts(): void
     {
         $admin = $this->admin();
         $teamA = Team::create(['name' => 'ligne A']);
@@ -75,13 +82,22 @@ class EfficiencyExportTest extends TestCase
         $response = $this->get('/api/exports/efficiency.xlsx')->assertOk();
 
         $this->assertStringContainsString('spreadsheetml.sheet', (string) $response->headers->get('Content-Type'));
-        $this->assertStringContainsString('Historique', $this->part($response->getContent(), 'xl/workbook.xml'));
-        $this->assertStringContainsString('Classement', $this->part($response->getContent(), 'xl/workbook.xml'));
 
-        $history = $this->part($response->getContent(), 'xl/worksheets/sheet1.xml');
+        $parts = $this->parts($response->getContent());
+        foreach (['Statistiques', 'Tendance', 'Historique', 'Classement'] as $sheet) {
+            $this->assertStringContainsString($sheet, $parts['xl/workbook.xml']);
+        }
+
+        $this->assertStringContainsString('Total calculs', $parts['xl/worksheets/sheet1.xml']);
+
+        $history = $parts['xl/worksheets/sheet3.xml'];
         $this->assertStringContainsString('ligne A', $history);
         $this->assertStringContainsString('ligne B', $history);
         $this->assertSame(3, substr_count($history, '<row '));
+
+        $this->assertStringContainsString('<c:lineChart>', $parts['xl/charts/chart1.xml']);
+        $this->assertStringContainsString("'Tendance'!", $parts['xl/charts/chart1.xml']);
+        $this->assertStringContainsString('<c:barChart>', $parts['xl/charts/chart2.xml']);
     }
 
     public function test_shift_leader_export_contains_only_own_team_and_no_ranking(): void
@@ -98,10 +114,30 @@ class EfficiencyExportTest extends TestCase
 
         $response = $this->get('/api/exports/efficiency.xlsx')->assertOk();
 
-        $history = $this->part($response->getContent(), 'xl/worksheets/sheet1.xml');
-        $this->assertStringContainsString('ligne A', $history);
-        $this->assertStringNotContainsString('ligne B', $history);
-        $this->assertStringNotContainsString('Classement', $this->part($response->getContent(), 'xl/workbook.xml'));
+        $parts = $this->parts($response->getContent());
+        $this->assertStringContainsString('ligne A', $parts['xl/worksheets/sheet3.xml']);
+        $this->assertStringNotContainsString('ligne B', $parts['xl/worksheets/sheet3.xml']);
+        $this->assertStringNotContainsString('Classement', $parts['xl/workbook.xml']);
+        $this->assertArrayNotHasKey('xl/charts/chart2.xml', $parts);
+    }
+
+    public function test_every_part_of_the_workbook_is_well_formed_xml(): void
+    {
+        $admin = $this->admin();
+        $team = Team::create(['name' => 'ligne A']);
+        $this->createHistory($team, $admin, 90, 80);
+
+        Sanctum::actingAs($admin);
+
+        $content = $this->get('/api/exports/efficiency.xlsx')->assertOk()->getContent();
+
+        $dom = new DOMDocument();
+
+        foreach ($this->parts($content) as $name => $xml) {
+            if (str_ends_with($name, '.xml') || str_ends_with($name, '.rels')) {
+                $this->assertTrue($dom->loadXML($xml), "XML invalide : {$name}");
+            }
+        }
     }
 
     public function test_shift_leader_without_team_cannot_export(): void
