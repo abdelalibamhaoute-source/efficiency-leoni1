@@ -96,6 +96,22 @@ class SimpleXlsx
         return [$sheet['rows'] ?? [], $sheet['charts'] ?? []];
     }
 
+    /** @return array<int, mixed> cellules d'une ligne (liste simple ou ['cells' => [...], 'bold' => bool]) */
+    private static function cellsOf(array $row): array
+    {
+        return array_key_exists('cells', $row) ? array_values($row['cells']) : array_values($row);
+    }
+
+    private static function isBold(array $row, int $index): bool
+    {
+        return array_key_exists('cells', $row) ? (bool) ($row['bold'] ?? false) : $index === 0;
+    }
+
+    private static function cellAt(array $rows, int $index, int $col): mixed
+    {
+        return self::cellsOf($rows[$index] ?? [])[$col] ?? null;
+    }
+
     private static function esc(string $value): string
     {
         return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
@@ -141,14 +157,15 @@ class SimpleXlsx
 
     private static function sheet(array $rows, bool $hasDrawing): string
     {
-        $width = max([1, ...array_map('count', $rows)]);
+        $width = max([1, ...array_map(fn ($row) => count(self::cellsOf($row)), $rows)]);
         $data = '';
 
         foreach ($rows as $r => $row) {
             $cells = '';
+            $bold = self::isBold($row, $r);
 
-            foreach (array_values($row) as $c => $value) {
-                $cells .= self::cell(self::column($c) . ($r + 1), $value, $r === 0);
+            foreach (self::cellsOf($row) as $c => $value) {
+                $cells .= self::cell(self::column($c) . ($r + 1), $value, $bold);
             }
 
             $data .= '<row r="' . ($r + 1) . '">' . $cells . '</row>';
@@ -180,7 +197,7 @@ class SimpleXlsx
         $catPts = '';
 
         for ($i = 0; $i < $n; $i++) {
-            $catPts .= '<c:pt idx="' . $i . '"><c:v>' . self::esc((string) ($rows[$from - 1 + $i][$cat['col']] ?? '')) . '</c:v></c:pt>';
+            $catPts .= '<c:pt idx="' . $i . '"><c:v>' . self::esc((string) (self::cellAt($rows, $from - 1 + $i, (int) $cat['col']) ?? '')) . '</c:v></c:pt>';
         }
 
         $categories = '<c:cat><c:strRef><c:f>' . self::range($sheetName, (int) $cat['col'], $from, $to) . '</c:f>'
@@ -192,7 +209,7 @@ class SimpleXlsx
             $pts = '';
 
             for ($k = 0; $k < $n; $k++) {
-                $v = $rows[$from - 1 + $k][$s['col']] ?? null;
+                $v = self::cellAt($rows, $from - 1 + $k, (int) $s['col']);
 
                 if (is_int($v) || is_float($v)) {
                     $pts .= '<c:pt idx="' . $k . '"><c:v>' . self::number($v) . '</c:v></c:pt>';

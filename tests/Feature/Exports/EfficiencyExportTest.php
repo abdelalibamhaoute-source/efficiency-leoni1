@@ -69,7 +69,7 @@ class EfficiencyExportTest extends TestCase
         return $parts;
     }
 
-    public function test_admin_export_contains_statistics_trend_history_and_ranking_with_charts(): void
+    public function test_admin_export_contains_statistics_trend_comparison_and_history_with_charts(): void
     {
         $admin = $this->admin();
         $teamA = Team::create(['name' => 'ligne A']);
@@ -84,13 +84,13 @@ class EfficiencyExportTest extends TestCase
         $this->assertStringContainsString('spreadsheetml.sheet', (string) $response->headers->get('Content-Type'));
 
         $parts = $this->parts($response->getContent());
-        foreach (['Statistiques', 'Tendance', 'Historique', 'Classement'] as $sheet) {
+        foreach (['Statistiques', 'Tendance', 'Comparaison', 'Historique'] as $sheet) {
             $this->assertStringContainsString($sheet, $parts['xl/workbook.xml']);
         }
 
         $this->assertStringContainsString('Total calculs', $parts['xl/worksheets/sheet1.xml']);
 
-        $history = $parts['xl/worksheets/sheet3.xml'];
+        $history = $parts['xl/worksheets/sheet4.xml'];
         $this->assertStringContainsString('ligne A', $history);
         $this->assertStringContainsString('ligne B', $history);
         $this->assertSame(3, substr_count($history, '<row '));
@@ -98,9 +98,10 @@ class EfficiencyExportTest extends TestCase
         $this->assertStringContainsString('<c:lineChart>', $parts['xl/charts/chart1.xml']);
         $this->assertStringContainsString("'Tendance'!", $parts['xl/charts/chart1.xml']);
         $this->assertStringContainsString('<c:barChart>', $parts['xl/charts/chart2.xml']);
+        $this->assertStringContainsString('<c:lineChart>', $parts['xl/charts/chart3.xml']);
     }
 
-    public function test_shift_leader_export_contains_only_own_team_and_no_ranking(): void
+    public function test_shift_leader_export_contains_only_own_team_and_no_comparison(): void
     {
         $admin = $this->admin();
         $teamA = Team::create(['name' => 'ligne A']);
@@ -117,7 +118,7 @@ class EfficiencyExportTest extends TestCase
         $parts = $this->parts($response->getContent());
         $this->assertStringContainsString('ligne A', $parts['xl/worksheets/sheet3.xml']);
         $this->assertStringNotContainsString('ligne B', $parts['xl/worksheets/sheet3.xml']);
-        $this->assertStringNotContainsString('Classement', $parts['xl/workbook.xml']);
+        $this->assertStringNotContainsString('Comparaison', $parts['xl/workbook.xml']);
         $this->assertArrayNotHasKey('xl/charts/chart2.xml', $parts);
     }
 
@@ -156,5 +157,41 @@ class EfficiencyExportTest extends TestCase
 
         $this->getJson('/api/exports/efficiency.xlsx?date_from=2026-12-10&date_to=2026-12-01')
             ->assertUnprocessable();
+    }
+
+    public function test_statistics_pdf_is_a_valid_pdf_with_the_team_comparison(): void
+    {
+        $admin = $this->admin();
+        $team = Team::create(['name' => 'ligne A']);
+        $this->createHistory($team, $admin, 90, 80);
+
+        Sanctum::actingAs($admin);
+
+        $response = $this->get('/api/exports/efficiency.pdf?type=statistics')->assertOk();
+
+        $this->assertStringContainsString('application/pdf', (string) $response->headers->get('Content-Type'));
+
+        $pdf = $response->getContent();
+        $this->assertStringStartsWith('%PDF-', $pdf);
+        $this->assertStringContainsString('%%EOF', $pdf);
+        $this->assertStringContainsString('Efficience LEONI : statistiques', $pdf);
+        $this->assertStringContainsString('(ligne A) Tj', $pdf);
+    }
+
+    public function test_history_pdf_is_filtered_by_search(): void
+    {
+        $admin = $this->admin();
+        $teamA = Team::create(['name' => 'ligne A']);
+        $teamB = Team::create(['name' => 'ligne B']);
+        $this->createHistory($teamA, $admin, 90, 80);
+        $this->createHistory($teamB, $admin, 60, 80);
+
+        Sanctum::actingAs($admin);
+
+        $pdf = $this->get('/api/exports/efficiency.pdf?type=history&search=ligne%20B')->assertOk()->getContent();
+
+        $this->assertStringStartsWith('%PDF-', $pdf);
+        $this->assertStringContainsString('(ligne B) Tj', $pdf);
+        $this->assertStringNotContainsString('(ligne A) Tj', $pdf);
     }
 }

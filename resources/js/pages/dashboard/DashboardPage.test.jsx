@@ -47,7 +47,8 @@ describe('DashboardPage', () => {
 
         expect(await screen.findByText('Aucun calcul sur cette période')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /Excel/ })).toBeEnabled();
-        expect(screen.getByRole('button', { name: /PDF/ })).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'PDF' })).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'PDF / Imprimer' })).toBeEnabled();
     });
 
     it('affiche le classement, le taux d’atteinte et les alertes pour l’administrateur', async () => {

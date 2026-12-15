@@ -1,6 +1,6 @@
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import React, { useEffect, useState } from 'react';
-import { FaSearch, FaTrash } from 'react-icons/fa';
+import { FaFileExcel, FaFilePdf, FaSearch, FaTrash } from 'react-icons/fa';
 import api from '../../api/axios';
 import AlertMessage from '../../components/common/AlertMessage';
 import PageHeader from '../../components/common/PageHeader';
@@ -9,6 +9,7 @@ import EmptyState from '../../components/common/EmptyState';
 import LoaderOverlay from '../../components/common/LoaderOverlay';
 import StatBadge from '../../components/common/StatBadge';
 import { formatDateOnly, formatDateTime, formatPercent } from '../../utils/formatters';
+import { downloadFile } from '../../utils/download';
 
 export default function EfficiencyHistoryPage() {
     const { isAdmin } = useAuth();
@@ -109,6 +110,31 @@ export default function EfficiencyHistoryPage() {
             };
         });
     };
+
+    async function handleExport(format) {
+        setError('');
+
+        const params = {
+            search: filters.search || undefined,
+            team_id: filters.team_id || undefined,
+            status: filters.status || undefined,
+            date_from: filters.date_from || undefined,
+            date_to: filters.date_to || undefined,
+        };
+        const suffix = filters.date_from || filters.date_to
+            ? `${filters.date_from || 'debut'}_${filters.date_to || 'fin'}`
+            : 'toutes-periodes';
+
+        try {
+            if (format === 'pdf') {
+                await downloadFile('/exports/efficiency.pdf', { ...params, type: 'history' }, `historique-${suffix}.pdf`);
+            } else {
+                await downloadFile('/exports/efficiency.xlsx', params, `historique-${suffix}.xlsx`);
+            }
+        } catch (err) {
+            setError('Export impossible. Réessayez dans quelques instants.');
+        }
+    }
 
     const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
@@ -343,6 +369,24 @@ export default function EfficiencyHistoryPage() {
                             </button>
                         </div>
                     </form>
+                    <div className="d-flex justify-content-end gap-2 mt-3">
+                        <button
+                            type="button"
+                            className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2"
+                            onClick={() => handleExport('xlsx')}
+                        >
+                            <FaFileExcel aria-hidden="true" />
+                            <span>Exporter en Excel</span>
+                        </button>
+                        <button
+                            type="button"
+                            className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2"
+                            onClick={() => handleExport('pdf')}
+                        >
+                            <FaFilePdf aria-hidden="true" />
+                            <span>Exporter en PDF</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FaFileExcel, FaPrint, FaSyncAlt } from 'react-icons/fa';
+import { FaFileExcel, FaFilePdf, FaPrint, FaSyncAlt } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import api from '../../api/axios';
 import AlertMessage from '../../components/common/AlertMessage';
@@ -185,6 +185,20 @@ export default function DashboardPage() {
         };
     }, [isAdmin, user, period, refreshKey]);
 
+    async function handleExportPdf() {
+        setError('');
+
+        const range = periodToRange(period);
+        const params = range.date_from ? { ...range, type: 'statistics' } : { type: 'statistics' };
+        const suffix = range.date_to || 'toutes-periodes';
+
+        try {
+            await downloadFile('/exports/efficiency.pdf', params, `statistiques-${suffix}.pdf`);
+        } catch (err) {
+            setError('Export PDF impossible. Réessayez dans quelques instants.');
+        }
+    }
+
     async function handleExport() {
         setExporting(true);
         setError('');
@@ -261,6 +275,16 @@ export default function DashboardPage() {
                                 >
                                     <FaFileExcel aria-hidden="true" />
                                     <span>{exporting ? 'Export…' : 'Excel'}</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2"
+                                    onClick={handleExportPdf}
+                                    disabled={loading}
+                                >
+                                    <FaFilePdf aria-hidden="true" />
+                                    <span>PDF</span>
                                 </button>
 
                                 <button

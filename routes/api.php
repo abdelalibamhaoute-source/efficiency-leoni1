@@ -32,6 +32,9 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/efficiency-histories', [EfficiencyHistoryController::class, 'index'])
         ->middleware('role_or_permission:admin|view own histories|view all histories');
 
+    Route::get('/exports/efficiency.pdf', [\App\Http\Controllers\Api\EfficiencyExportController::class, 'pdf'])
+        ->middleware('role_or_permission:admin|view all histories|view own histories');
+
     Route::get('/exports/efficiency.xlsx', [\App\Http\Controllers\Api\EfficiencyExportController::class, 'xlsx'])
         ->middleware('role_or_permission:admin|view all histories|view own histories');
 
