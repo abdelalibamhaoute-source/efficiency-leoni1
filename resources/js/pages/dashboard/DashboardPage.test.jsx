@@ -42,6 +42,14 @@ describe('DashboardPage', () => {
         expect(screen.getByLabelText('Période')).toHaveValue('30');
     });
 
+    it('propose l’export Excel et l’impression PDF', async () => {
+        renderDashboard();
+
+        expect(await screen.findByText('Aucun calcul sur cette période')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Excel/ })).toBeEnabled();
+        expect(screen.getByRole('button', { name: /PDF/ })).toBeEnabled();
+    });
+
     it('affiche le classement, le taux d’atteinte et les alertes pour l’administrateur', async () => {
         authState.isAdmin = true;
         authState.user = { name: 'Admin' };

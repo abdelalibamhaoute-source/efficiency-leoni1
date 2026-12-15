@@ -1,0 +1,17 @@
+@media print {
+    .no-print,
+    nav,
+    aside {
+        display: none !important;
+    }
+
+    body {
+        background: #fff !important;
+    }
+
+    .card,
+    .soft-panel {
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+}

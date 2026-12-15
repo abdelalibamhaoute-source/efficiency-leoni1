@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FaSyncAlt } from 'react-icons/fa';
+import { FaFileExcel, FaPrint, FaSyncAlt } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import api from '../../api/axios';
 import AlertMessage from '../../components/common/AlertMessage';
@@ -14,6 +14,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { formatPercent } from '../../utils/formatters';
 import { formatGap, teamStatusLabel } from '../../utils/ranking';
 import { PERIOD_OPTIONS, periodToRange } from '../../utils/periods';
+import { downloadFile } from '../../utils/download';
+import '../../styles/print.css';
 
 const ALERT_DAYS = 3;
 
@@ -114,6 +116,7 @@ export default function DashboardPage() {
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(true);
     const [updatedAt, setUpdatedAt] = useState(null);
+    const [exporting, setExporting] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
@@ -182,6 +185,23 @@ export default function DashboardPage() {
         };
     }, [isAdmin, user, period, refreshKey]);
 
+    async function handleExport() {
+        setExporting(true);
+        setError('');
+
+        const range = periodToRange(period);
+        const params = range.date_from ? range : {};
+        const suffix = range.date_to || 'toutes-periodes';
+
+        try {
+            await downloadFile('/exports/efficiency.xlsx', params, `efficience-${suffix}.xlsx`);
+        } catch (err) {
+            setError('Export Excel impossible. Réessayez dans quelques instants.');
+        } finally {
+            setExporting(false);
+        }
+    }
+
     const summary = isAdmin ? globalStats?.summary : teamStats?.summary;
 
     const trendData = isAdmin
@@ -206,7 +226,7 @@ export default function DashboardPage() {
                                 </p>
                             </div>
 
-                            <div className="d-flex flex-wrap align-items-center gap-2">
+                            <div className="d-flex flex-wrap align-items-center gap-2 no-print">
                                 <label htmlFor="dashboard-period" className="form-label mb-0 fw-semibold">
                                     Période
                                 </label>
@@ -231,6 +251,26 @@ export default function DashboardPage() {
                                 >
                                     <FaSyncAlt aria-hidden="true" />
                                     <span>Actualiser</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2"
+                                    onClick={handleExport}
+                                    disabled={loading || exporting}
+                                >
+                                    <FaFileExcel aria-hidden="true" />
+                                    <span>{exporting ? 'Export…' : 'Excel'}</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2"
+                                    onClick={() => window.print()}
+                                    disabled={loading}
+                                >
+                                    <FaPrint aria-hidden="true" />
+                                    <span>PDF / Imprimer</span>
                                 </button>
                             </div>
                         </div>
