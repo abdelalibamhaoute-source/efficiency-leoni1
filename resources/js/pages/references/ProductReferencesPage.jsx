@@ -5,6 +5,7 @@ import AlertMessage from '../../components/common/AlertMessage';
 import ConfirmButton from '../../components/common/ConfirmButton';
 import PageHeader from '../../components/common/PageHeader';
 import ProductReferenceForm from '../../components/forms/ProductReferenceForm';
+import ProductReferenceImport from '../../components/references/ProductReferenceImport';
 
 export default function ProductReferencesPage() {
     const [references, setReferences] = useState([]);
@@ -96,6 +97,13 @@ export default function ProductReferencesPage() {
 
             <AlertMessage type="success" message={message} />
             <AlertMessage type="danger" message={error} />
+
+            <ProductReferenceImport
+                onImported={(result) => {
+                    setMessage(`Import terminé : ${result.applied.created} référence(s) créée(s), ${result.applied.updated} mise(s) à jour.`);
+                    loadReferences(1, search);
+                }}
+            />
 
             <div className="row g-4">
                 <div className="col-lg-4">

@@ -74,6 +74,10 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         // Références produit
         Route::apiResource('product-references', ProductReferenceController::class);
 
+        // Import Excel / CSV des références (aperçu puis enregistrement)
+        Route::post('/product-references/import/preview', [\App\Http\Controllers\Api\ProductReferenceImportController::class, 'preview']);
+        Route::post('/product-references/import', [\App\Http\Controllers\Api\ProductReferenceImportController::class, 'store']);
+
         // Suppression de l'historique par équipe et période
         Route::delete('/efficiency-histories', [EfficiencyHistoryController::class, 'destroyByTeams']);
     });
