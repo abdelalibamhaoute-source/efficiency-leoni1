@@ -25,6 +25,13 @@ class AuthController extends Controller
             return response()->json(['message' => 'Identifiants invalides.'], 401);
         }
 
+        // Mot de passe temporaire non changé dans le délai : le compte est désactivé.
+        if ($user->must_change_password && $user->password_expires_at && now()->greaterThan($user->password_expires_at)) {
+            $user->update(['is_active' => false]);
+            $user->tokens()->delete();
+            \App\Services\AuditLogger::record($user, 'user.locked_password_expired', $user);
+        }
+
         if (! $user->is_active) {
             return response()->json(['message' => 'Votre compte est désactivé.'], 403);
         }
@@ -74,6 +81,8 @@ class AuthController extends Controller
             'email' => $user->email,
             'role' => $user->role,
             'is_active' => $user->is_active,
+            'must_change_password' => (bool) $user->must_change_password,
+            'password_expires_at' => $user->password_expires_at?->toIso8601String(),
             'team' => $user->team ? ['id' => $user->team->id, 'name' => $user->team->name] : null,
             'roles' => $user->getRoleNames(),
             'permissions' => $user->getAllPermissions()->pluck('name')->values(),

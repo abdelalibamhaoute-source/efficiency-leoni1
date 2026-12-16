@@ -75,7 +75,17 @@ class ProfileController extends Controller
         }
 
         $user->password = Hash::make($validated['password']);
+        $user->must_change_password = false;
+        $user->password_expires_at = null;
         $user->save();
+
+        // Les autres sessions sont fermées ; la session courante reste active.
+        $current = $user->currentAccessToken();
+        if ($current instanceof \Laravel\Sanctum\PersonalAccessToken) {
+            $user->tokens()->whereKeyNot($current->getKey())->delete();
+        }
+
+        \App\Services\AuditLogger::record($user, 'user.password_changed', $user);
 
         return response()->json([
             'message' => 'Mot de passe mis à jour avec succès.',

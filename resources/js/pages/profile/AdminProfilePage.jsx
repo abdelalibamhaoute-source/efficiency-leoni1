@@ -87,6 +87,7 @@ export default function AdminProfilePage() {
             const response = await api.patch('/profile/password', passwordForm);
 
             setMessage(response.data.message || 'Mot de passe mis à jour avec succès.');
+            await refreshUser?.();
             setPasswordForm({
                 current_password: '',
                 password: '',

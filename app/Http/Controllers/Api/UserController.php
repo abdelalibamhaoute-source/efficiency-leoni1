@@ -112,7 +112,12 @@ class UserController extends Controller
 
         $user->update([
             'is_active' => $request->boolean('is_active'),
+            // Réactivation d'un compte à mot de passe temporaire : nouvelle fenêtre de 3 heures.
+            'password_expires_at' => $request->boolean('is_active') && $user->must_change_password
+                ? now()->addHours(3)
+                : $user->password_expires_at,
         ]);
+        \App\Services\AuditLogger::record($request->user(), 'user.status', $user, ['is_active' => $user->is_active]);
 
         return response()->json([
             'message' => $user->is_active
@@ -120,6 +125,35 @@ class UserController extends Controller
                 : 'Compte désactivé avec succès.',
             'user' => $user->load('team'),
         ]);
+    }
+
+    /**
+     * Supprimer un compte (administrateur). Un compte qui a déjà des calculs est seulement désactivé.
+     */
+    public function destroy(Request $request, User $user): JsonResponse
+    {
+        if ($request->user()->id === $user->id) {
+            return response()->json(['message' => 'Vous ne pouvez pas supprimer votre propre compte.'], 422);
+        }
+
+        if (\App\Models\EfficiencyHistory::where('created_by', $user->id)->exists()) {
+            return response()->json([
+                'message' => 'Ce compte a déjà des calculs enregistrés : désactivez-le au lieu de le supprimer.',
+            ], 422);
+        }
+
+        if ($user->role === 'admin'
+            && User::where('role', 'admin')->where('is_active', true)->where('id', '!=', $user->id)->count() === 0) {
+            return response()->json(['message' => 'Impossible de supprimer le dernier administrateur actif.'], 422);
+        }
+
+        $email = $user->email;
+        $user->tokens()->delete();
+        $user->syncRoles([]);
+        $user->delete();
+        \App\Services\AuditLogger::record($request->user(), 'user.deleted', null, ['email' => $email]);
+
+        return response()->json(['message' => 'Compte supprimé avec succès.']);
     }
 
     /**
@@ -133,15 +167,19 @@ class UserController extends Controller
             ], 422);
         }
 
+        // Un mot de passe défini par l'administrateur est temporaire : 3 heures pour le changer.
         $user->update([
             'password' => $request->validated()['password'],
+            'must_change_password' => true,
+            'password_expires_at' => now()->addHours(3),
         ]);
+        \App\Services\AuditLogger::record($request->user(), 'user.password_reset', $user, ['temporary' => true]);
 
         // Forcer reconnexion
         $user->tokens()->delete();
 
         return response()->json([
-            'message' => 'Mot de passe utilisateur mis à jour avec succès.',
+            'message' => 'Mot de passe temporaire défini : l’utilisateur doit le changer dans les 3 heures.',
         ]);
     }
 }

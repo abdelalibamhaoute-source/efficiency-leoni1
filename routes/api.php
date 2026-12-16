@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Route;
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
 // Routes protégées
-Route::middleware(['auth:sanctum', 'active'])->group(function () {
+Route::middleware(['auth:sanctum', 'active', 'password.current'])->group(function () {
 
     // Auth
     Route::get('/me', [AuthController::class, 'me']);
@@ -67,6 +67,10 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::patch('/users/{user}', [UserController::class, 'update']);
         Route::patch('/users/{user}/status', [UserController::class, 'updateStatus']);
         Route::patch('/users/{user}/password', [UserController::class, 'updatePassword']);
+        Route::delete('/users/{user}', [UserController::class, 'destroy']);
+
+        // Journal des actions sensibles
+        Route::get('/audit-logs', [\App\Http\Controllers\Api\AuditLogController::class, 'index']);
 
         // Équipes
         Route::apiResource('teams', TeamController::class);

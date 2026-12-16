@@ -31,6 +31,8 @@ class User extends Authenticatable
         'role',
         'team_id',
         'is_active',
+        'must_change_password',
+        'password_expires_at',
     ];
 
     /**
@@ -50,6 +52,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
+            'password_expires_at' => 'datetime',
         ];
     }
 
